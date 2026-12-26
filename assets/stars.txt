@@ -1,0 +1,996 @@
+# Derived from the HYG Database v4.1 by David Nash (astronexus), CC BY-SA 4.0; this file is under the same licence.
+# name|designation|constellation|x|y|light years|class|giant|spectral type|magnitude|ra|dec|companions (name:class,...)|background|description
+Alpha Centauri|Alpha1 Centauri|Cen|3.02|-3.09|4.32|G|0|G2V|-0.01|219.911|-60.834|Toliman:K,Proxima Centauri:M||
+Barnard's Star|Gliese 699|Oph|-3.06|-5.10|5.95|M|0|sdM4|9.54|269.452|4.693|||
+Luhman 16|WISE J1049-5319|Vel|6.27|-1.70|6.50|L|0|L7.5|14.90|162.352|-53.318|||
+WISE 0855-0714|WISE J0855-0714|Hya|5.82|4.30|7.40|L|0|Y4|25.00|133.739|-7.073|||
+Wolf 359|Gliese 406|Leo|7.21|3.26|7.80|M|0|M6|13.45|164.122|7.015|||
+Lalande 21185|Gliese 411|UMa|0.89|8.25|8.31|M|0|M2V|7.49|165.834|35.970|||
+Luyten 726-8|Gliese 65A|Cet|-0.83|8.57|8.57|M|0|dM5.5e|12.57|24.753|-17.950|Luyten 726-8 B:M||
+Sirius|Alpha Canis Majoris|CMa|6.34|5.97|8.60|A|0|A0m...|-1.44|101.287|-16.716|Sirius B:D||
+Ross 154|Gliese 729|Sgr|-1.98|-9.40|9.69|M|0|M3.5Ve|10.37|282.456|-23.836|||
+Ross 248|Gliese 905|And|-9.71|3.53|10.33|M|0|dM6  e|12.29|355.476|44.175|||
+Epsilon Eridani|Epsilon Eridani|Eri|2.78|9.91|10.49|K|0|K2V|3.72|53.233|-9.458|||
+Lacaille 9352|Gliese 887|PsA|-0.87|-10.74|10.68|M|0|M2/M3V|7.35|346.463|-35.853|||
+Ross 128|Gliese 447|Vir|10.94|-0.03|10.94|M|0|M4.5V|11.12|176.935|0.805|||
+EZ Aquarii|Gliese 866A|Aqr|-8.11|-7.55|11.08|M|0|M5  e|12.66|339.638|-15.303|||
+61 Cygni|61 Cygni|Cyg|-11.23|-1.68|11.37|K|0|K5V|5.20|316.722|38.749|61 Cygni B:K||
+Procyon|Alpha Canis Minoris|CMi|6.32|8.94|11.46|F|0|F5IV-V|0.40|114.825|5.225|Procyon B:D||
+Struve 2398|Gliese 725A|Dra|-11.68|0.01|11.64|M|0|M3V|8.94|280.698|59.630|Struve 2398 B:K||
+Groombridge 34|Gliese 15A|And|-10.45|5.25|11.70|M|0|M1V|8.09|4.593|44.023|Groombridge 34 B:M||
+Epsilon Indi|Epsilon Indi|Ind|4.77|-10.81|11.81|K|0|K5V|4.69|330.832|-56.786|||
+DX Cancri|Gliese 1111|Cnc|3.55|11.49|11.83|M|0|M6.5|14.81|127.459|26.779|||
+Tau Ceti|Tau Ceti|Cet|-1.43|11.82|11.91|G|0|G8V|3.49|26.017|-15.937|||
+Gliese 54.1|Gliese 54.1|Cet|-6.07|10.39|12.03|M|0|M5.5Ve|12.10|18.128|-16.999|||
+Luyten's Star|Gliese 273|CMi|6.30|10.69|12.40|M|0|M5|9.84|111.852|5.226|||
+Teegarden's Star|SO J0253+1652|Ari|-4.21|11.77|12.50|M|0|M7V|15.10|43.294|16.886|||
+Kapteyn's Star|Gliese 191|Pic|11.79|4.23|12.76|M|0|M0V|8.86|77.913|-45.018|||
+Lacaille 8760|Gliese 825|Mic|-0.89|-12.53|12.87|M|0|M1/M2V|6.69|319.316|-38.867|||
+Kruger 60|Gliese 860A|Cep|-12.62|3.31|13.05|M|0|M2V|9.59|337.000|57.696|Kruger 60 B:M||
+Ross 614|Gliese 234A|Mon|7.70|11.68|13.46|M|0|M4.5Ve|11.12|97.347|-2.814|Ross 614 B:M||
+Van Maanen's Star|Gliese 35|Psc|-11.81|7.34|13.90|D|0|DG|12.37|12.291|5.389|||
+Gliese 1061|Gliese 1061|Hor|13.54|4.38|14.00|M|0|M4.5|13.03|53.996|-44.512|||
+Wolf 1061|Gliese 628|Oph|-0.80|-14.28|14.00|M|0|M4|10.10|247.575|-12.663|||
+Wolf 424|Gliese 473A|Vir|12.73|-4.45|14.05|M|0|dM5.5eJ|13.04|188.322|9.021|Wolf 424 B:M||
+Gliese 1|Gliese 1|Scl|3.73|-13.08|14.15|M|0|M2V|8.56|1.348|-37.357|||
+Gliese 3522|Gliese 3522|Cnc|9.40|11.12|14.56|K|0|k|10.89|134.734|8.475|||
+Gliese 83.1|Gliese 83.1|Ari|-7.80|12.31|14.57|M|0|dM8  e|12.28|30.053|13.053|||
+Gliese 3618|Gliese 3618|Car|14.47|-4.65|14.64|M|0|m|13.92|161.136|-61.194|||
+Gliese 3622|Gliese 3622|Sex|14.58|2.31|14.76|M|0|M6.5|15.60|162.052|-11.337|||
+Gliese 687|Gliese 687|Dra|-14.60|2.21|14.77|M|0|M3.5Vvar|9.15|264.109|68.339|||
+Gliese 674|Gliese 674|Ara|4.64|-14.57|14.81|K|0|K5|9.38|262.166|-46.895|||
+Gliese 440|Gliese 440|Mus|13.51|-6.59|15.03|D|0|DC:|11.50|176.420|-64.842|||
+Gliese 876|Gliese 876|Aqr|-12.05|-9.41|15.29|M|0|M5|10.16|343.320|-14.264|||
+Gliese 1002|Gliese 1002|Cet|-15.31|0.66|15.33|M|0|M5-5.5|13.75|1.682|-7.539|||
+Gliese 1245A|Gliese 1245A|Cyg|-15.06|-3.01|15.38|M|0|M5.5 V e|13.41|298.473|44.415|Gliese 1245A B:M||
+Gliese 412A|Gliese 412A|UMa|-2.65|15.55|15.81|M|0|M2Vvar|8.82|166.373|43.527|Gliese 412A B:M||
+Gliese 380|Gliese 380|UMa|-4.39|15.36|15.89|K|0|K8V|6.60|152.844|49.454|||
+Gliese 388|Gliese 388|Leo|9.50|12.87|16.00|M|0|M4.5Ve|9.40|154.903|19.870|||
+Gliese 832|Gliese 832|Gru|2.81|-15.33|16.16|M|0|M1V|8.66|323.392|-49.009|||
+Keid|Omicron2 Eridani|Eri|5.59|15.08|16.26|K|0|K1V|4.43|63.818|-7.653|Keid B:D,Keid C:M||
+Gliese 1005A|Gliese 1005A|Cet|-16.21|-1.69|16.26|M|0|M:|11.49|3.867|-16.134|||
+Gliese 682|Gliese 682|Sco|4.33|-16.31|16.56|M|0|M5|10.94|264.266|-44.319|||
+70 Ophiuchi|70 Ophiuchi|Oph|-8.26|-14.37|16.58|K|0|K0V SB|4.03|271.364|2.500|70 Ophiuchi B:K||
+Gliese 873|Gliese 873|Lac|-16.42|3.08|16.71|M|0|M4.5Ve|10.29|341.708|44.334|||
+Altair|Alpha Aquilae|Aql|-12.38|-11.25|16.73|A|0|A7IV-V|0.76|297.696|8.868|||
+Gliese 1116A|Gliese 1116A|Cnc|8.03|14.76|17.05|M|0|m|14.06|134.564|19.763|Gliese 1116A B:M||
+HIP 67593|HIP 67593|Boo|-6.57|-16.08|17.37|M|0|M|13.31|207.762|23.777|||
+Gliese 445|Gliese 445|Cam|-13.97|10.47|17.45|M|0|M4|10.80|176.915|78.691|||
+Gliese 3379|Gliese 3379|Ori|6.95|16.14|17.51|M|0|M4|11.33|90.015|2.707|||
+Gliese 526|Gliese 526|Boo|2.28|-16.96|17.58|M|0|M3V|8.46|206.432|14.892|||
+HIP 58910|HIP 58910|Cru|15.96|-8.31|17.99|F|0|F0Ib-II|7.57|181.203|-62.002|||
+Gliese 169.1A|Gliese 169.1A|Cam|-9.61|15.45|18.19|M|0|M|10.82|67.795|58.977|Gliese 169.1A B:D||
+HIP 33226|HIP 33226|Gem|0.93|18.20|18.22|K|0|K:...|9.89|103.704|33.268|HIP 33226 B:M||
+HIP 83609|HIP 83609|Sco|3.65|-18.64|18.32|G|0|G0|9.25|256.337|-33.767|||
+Gliese 205|Gliese 205|Ori|8.67|16.46|18.45|M|0|M1V|7.97|82.864|-3.677|||
+Gliese 754|Gliese 754|Tel|1.90|-18.67|18.56|M|0|M4.5|12.23|290.197|-45.560|||
+HIP 103039|HIP 103039|Cap|-9.36|-16.11|18.63|M|0|M|11.41|313.138|-16.975|||
+Gliese 644C|Gliese 644C|Oph|-3.55|-18.25|18.72|M|0|M7|16.78|253.897|-8.396|||
+Gliese 229|Gliese 229|Lep|14.08|12.41|18.77|M|0|M1/M2V|8.15|92.644|-21.865|||
+Alsafi|Sigma Draconis|Dra|-18.15|3.65|18.77|K|0|K0V|4.67|293.087|69.661|||
+Gliese 338A|Gliese 338A|UMa|-4.93|18.30|18.95|M|0|M0V|7.64|138.597|52.687|Gliese 338A B:K||
+Gliese 213|Gliese 213|Ori|4.51|18.47|19.01|M|0|M5|11.56|85.538|12.489|||
+Gliese 693|Gliese 693|Pav|7.55|-16.83|19.02|M|0|M5|10.75|266.645|-57.319|||
+Gliese 570A|Gliese 570A|Lib|6.03|-17.67|19.05|K|0|K4V|5.72|224.366|-21.415|Gliese 570A B:K||
+Gliese 752A|Gliese 752A|Aql|-12.42|-14.57|19.15|M|0|M3.5V|9.12|289.230|5.169|Gliese 752A B:M||
+Gliese 300|Gliese 300|Pup|16.85|9.17|19.19|M|0|M4|12.10|123.170|-21.551|||
+Gliese 588|Gliese 588|Lup|9.29|-16.38|19.34|M|0|M0|9.31|233.055|-41.276|||
+Guniibuu|36 Ophiuchi|Oph|0.22|-18.98|19.35|K|0|K2:III:|4.33|258.838|-26.603|Guniibuu B:K,Guniibuu C:K||
+Achird|Eta Cassiopeiae|Cas|-16.35|10.47|19.42|G|0|G0V SB|3.46|12.274|57.815|Achird B:K||
+Gliese 285|Gliese 285|CMi|11.42|15.68|19.43|M|0|M4.5Ve|11.19|116.167|3.552|||
+Gliese 908|Gliese 908|Psc|-19.42|1.11|19.50|M|0|M2V|8.98|357.302|2.401|||
+Gliese 661A|Gliese 661A|Her|-18.47|-6.24|19.50|K|0|K5|9.31|258.033|45.666|Gliese 661A B:M||
+Gliese 783A|Gliese 783A|Sgr|-1.79|-19.54|19.62|K|0|K2V|5.32|302.799|-36.101|Gliese 783A B:M||
+82 G. Eridani|Gliese 139|Eri|18.61|6.50|19.71|G|0|G8V|4.26|49.979|-43.070|||
+Gliese 555|Gliese 555|Lib|7.28|-18.91|19.77|M|0|M4|11.32|218.570|-12.520|||
+Delta Pavonis|Delta Pavonis|Pav|10.74|-17.38|19.92|G|0|G5IV-Vvar|3.55|302.177|-66.182|||
+Gliese 3323|Gliese 3323|Eri|8.96|18.17|20.01|M|0|m|12.10|75.487|-6.945|||
+Gliese 1221|Gliese 1221|Dra|-19.81|4.42|20.03|D|0|DXP9|14.15|267.063|70.875|||
+Gliese 3454|Gliese 3454|CMi|10.53|17.20|20.13|M|0|m|13.22|114.104|7.080|||
+Gliese 896A|Gliese 896A|Peg|-20.06|2.69|20.16|M|0|M6Ve|10.05|352.967|19.937|Gliese 896A B:M||
+Gliese 644A|Gliese 644A|Oph|-3.90|-19.96|20.21|M|0|M3Ve|9.02|253.870|-8.336|Gliese 644A B:M||
+Gliese 784|Gliese 784|Tel|1.24|-20.45|20.22|M|0|M0V|7.97|303.472|-45.164|||
+Gliese 1128|Gliese 1128|Car|19.34|-6.02|20.26|M|0|m|12.78|145.723|-68.886|||
+Gliese 3877|Gliese 3877|Hya|8.75|-18.05|20.26|M|0|dM8|17.05|224.160|-28.165|||
+Gliese 581|Gliese 581|Lib|2.96|-20.23|20.27|M|0|M5|10.57|229.862|-7.722|||
+Gliese 268|Gliese 268|Aur|-0.37|20.53|20.53|M|0|M5Ve|11.65|107.508|38.529|||
+Gliese 2097|Gliese 2097|Com|9.90|-19.37|20.91|M|0|m|12.58|196.759|20.815|||
+268 G. Cet|Gliese 105A|Cet|-6.69|22.44|23.42|K|0|K3V|5.79|39.020|6.887|||
+96 G. Psc|Gliese 33|Psc|-20.73|12.71|24.31|K|0|K2V|5.74|12.096|5.281|||
+Beta Hydri|Beta Hydri|Hyi|19.98|-13.88|24.33|G|0|G2IV|2.82|6.419|-77.254|||
+Vega|Alpha Lyrae|Lyr|-23.13|-9.61|25.04|A|0|A0Vvar|0.03|279.235|38.784|||
+Fomalhaut|Alpha Piscis Austrini|PsA|-8.79|-23.54|25.13|A|0|A3V|1.17|344.413|-29.622|||
+p Eridani|Gliese 66B|Eri|24.04|-8.56|25.51|K|0|K0V|5.76|24.948|-56.196|p Eridani:K||
+Chi Draconis|Chi Draconis|Dra|-25.56|6.12|26.28|F|0|F7Vvar|3.55|275.261|72.733|||
+Tabit|Pi3 Orionis|Ori|5.22|25.79|26.32|F|0|F6V|3.19|72.460|6.961|||
+Mu Herculis|Mu Herculis|Her|-21.49|-16.52|27.11|G|0|G5IV|3.42|266.615|27.721|||
+Chara|Beta Canum Venaticorum|CVn|-19.08|19.84|27.53|G|0|G0V|4.24|188.436|41.357|||
+61 Virginis|61 Virginis|Vir|20.78|-18.62|27.90|G|0|G5V|4.74|199.601|-18.311|||
+Zeta Tucanae|Zeta Tucanae|Tuc|21.97|-17.37|28.01|F|0|F9V|4.23|5.012|-64.875|||
+Gamma Leporis|Gamma Leporis|Lep|21.22|19.93|29.12|F|0|F7V|3.59|86.116|-22.448|||
+Rana|Delta Eridani|Eri|9.15|28.03|29.49|K|0|K0IV|3.52|55.812|-9.763|||
+Groombridge 1830|Gliese 451A|UMa|-5.89|29.06|29.65|G|0|G8Vp|6.42|178.242|37.719|||
+Beta Comae Berenices|Beta Comae Berenices|Com|-20.50|-21.60|29.78|G|0|G0V|4.23|197.969|27.878|||
+Alpha Mensae|Alpha Mensae|Men|31.85|-8.99|33.26|G|0|G5V|5.08|92.559|-74.753|||
+Pollux|Beta Geminorum|Gem|7.08|32.81|33.78|K|1|K0IIIvar|1.16|116.329|28.026|||
+Alula Australis|Xi Ursae Majoris|UMa|8.82|32.56|33.97|G|0|G0 Ve|4.33|169.547|31.529|Alula Australis B:G||
+Zeta Herculis|Zeta Herculis|Her|-27.49|-20.98|34.95|F|0|F9IV|2.81|250.322|31.603|||
+Delta Trianguli|Delta Trianguli|Tri|-21.20|27.57|35.17|G|0|G0V|4.84|34.263|34.224|||
+Zavijava|Beta Virginis|Vir|35.17|-0.32|35.65|F|0|F8V|3.59|177.674|1.765|||
+Denebola|Beta Leonis|Leo|33.37|11.72|35.88|A|0|A3Vvar|2.14|177.265|14.572|||
+Gamma Serpentis|Gamma Serpentis|Ser|-16.77|-31.91|36.70|F|0|F6V|3.85|239.113|15.662|||
+Arcturus|Alpha Boötis|Boo|-9.36|-34.82|36.72|K|1|K2IIIp|-0.05|213.915|19.182|||
+Muphrid|Eta Boötis|Boo|-3.36|-36.27|37.17|G|0|G0IV|2.68|208.671|18.398|||
+Zeta Doradus|Zeta Doradus|Dor|36.99|2.56|37.98|F|0|F7V|4.71|76.378|-57.473|||
+Porrima|Gamma Virginis|Vir|32.88|-17.36|38.11|F|0|F0V+...|2.74|190.415|-1.449|Porrima B:F||
+Iota Pegasi|Iota Pegasi|Peg|-36.95|-5.02|38.25|F|0|F5V|3.77|331.753|25.345|||
+Deneb Algedi|Delta Capricorni|Cap|-22.97|-29.82|38.70|A|0|A5mF2 (IV)|2.85|326.760|-16.127|||
+Zeta Trianguli Australis|Zeta Trianguli Australis|TrA|24.85|-29.08|39.52|F|0|F9V|4.90|247.116|-70.084|||
+Copernicus|Rho1 Cancri|Cnc|11.22|37.16|40.25|G|0|G8V|5.96|133.149|28.331|||
+Beta Trianguli Australis|Beta Trianguli Australis|TrA|24.02|-30.62|40.37|F|0|F2III|2.83|238.786|-63.431|||
+TRAPPIST-1|2MASS J2306-0502|Aqr|-36.72|-13.58|40.70|M|0|M8V|18.80|346.585|-5.015|||
+Capella|Alpha Aurigae|Aur|-12.17|38.80|42.80|M|1|M1: comp|0.08|79.172|45.998|||
+Theta Ursae Majoris|Theta Ursae Majoris|UMa|-10.41|40.14|43.96|F|0|F6IV|3.17|143.216|51.677|||
+Titawin|Upsilon Andromedae|And|-30.83|27.76|44.00|F|0|F8V|4.10|24.199|41.405|||
+Alshain|Beta Aquilae|Aql|-30.24|-29.07|44.68|G|0|G8IVvar|3.71|298.828|6.407|||
+Chalawan|47 Ursae Majoris|UMa|-3.14|42.62|45.87|G|0|G0V|5.03|164.867|40.430|||
+Errai|Gamma Cephei|Cep|-37.45|20.75|46.00|K|0|K1IV|3.21|354.837|77.632|||
+Dalim|Alpha Fornacis|For|30.34|30.62|46.43|F|0|F8V|3.80|48.019|-28.988|||
+Eta Cephei|Eta Cephei|Cep|-42.76|5.91|46.53|K|0|K0IV|3.41|311.322|61.839|||
+Alpha Comae Berenices|Alpha Comae Berenices|Com|22.99|-36.68|46.72|F|0|F5 V|5.17|197.496|17.529|||
+Talitha|Iota Ursae Majoris|UMa|-6.45|43.20|47.32|A|0|A7IV|3.12|134.802|48.042|||
+Theta Boötis|Theta Boötis|Boo|-43.62|2.92|47.39|F|0|F7V|4.04|216.300|51.851|||
+Eta Leporis|Eta Leporis|Lep|28.41|34.16|48.53|F|0|F1V|3.71|89.101|-14.168|||
+Rasalhague|Alpha Ophiuchi|Oph|-26.07|-36.02|48.59|A|0|A5III|2.08|263.734|12.560|||
+Alchiba|Alpha Corvi|Crv|41.68|-15.72|48.72|F|0|F0IV/V|4.02|182.103|-24.729|||
+Alderamin|Alpha Cephei|Cep|-43.92|8.54|49.05|A|0|A7IV-V|2.45|319.644|62.586|||
+Cervantes|Mu Arae|Ara|15.58|-42.94|50.59|G|0|G5V|5.12|266.036|-51.834|||
+Delta Aquilae|Delta Aquilae|Aql|-29.14|-35.21|50.64|F|0|F0IV|3.36|291.375|3.115|||
+Castor|Alpha Geminorum|Gem|5.94|45.45|50.87|A|0|A2Vm|1.58|113.650|31.888|Castor B:A||
+Helvetios|51 Pegasi|Peg|-45.86|0.05|50.91|G|0|G5V|5.45|344.367|20.769|||
+Alpha Circini|Alpha Circini|Cir|34.09|-33.31|54.04|F|0|F1Vp|3.18|220.627|-64.975|||
+Caph|Beta Cassiopeiae|Cas|-42.60|22.20|54.74|F|0|F2III-IV|2.28|2.293|59.150|||
+39 Tauri|39 Tauri|Tau|-7.19|47.78|55.24|G|0|G5V|5.90|61.334|22.009|||
+Gamma Coronae Austrini|Gamma Coronae Austrini|CrA|-0.14|-48.96|56.44|F|0|F7IV-V|4.23|286.605|-37.063|||
+Diadem|Alpha Comae Berenices|Com|26.46|-42.24|58.14|F|0|F5V|4.32|197.497|17.529|||
+Chi Eridani|Chi Eridani|Eri|49.00|-9.40|58.22|G|0|G5IV|3.69|28.988|-51.609|||
+Zosma|Delta Leonis|Leo|34.88|35.83|58.43|A|0|A4V|2.56|168.527|20.524|||
+Sheratan|Beta Arietis|Ari|-30.69|39.62|58.66|A|0|A5V...|2.64|28.660|20.808|||
+Alzirr|Xi Geminorum|Gem|17.76|46.89|58.70|F|0|F5IV|3.35|101.322|12.896|||
+Iota Centauri|Iota Centauri|Cen|38.76|-31.86|58.78|A|0|A2V|2.75|200.149|-36.712|||
+Menkent|Theta Centauri|Cen|32.63|-38.14|58.82|K|1|K0IIIb|2.06|211.671|-36.370|||
+Epsilon Reticuli|Epsilon Reticuli|Ret|50.54|-0.18|59.48|K|0|K2IV|4.44|64.121|-59.302|||
+Mu Virginis|Mu Virginis|Vir|11.77|-49.20|59.59|F|0|F2III|3.87|220.765|-5.658|||
+Eta Corvi|Eta Corvi|Crv|45.42|-22.33|59.63|F|0|F2V|4.30|188.018|-16.196|||
+Delta Equulei|Delta Equulei|Equ|-44.34|-25.09|60.30|F|0|F5V+...|4.47|318.620|10.007|||
+Wasat|Delta Geminorum|Gem|14.05|49.05|60.47|F|0|F0IV...|3.50|110.031|21.982|||
+Eta Serpentis|Eta Serpentis|Ser|-23.09|-45.51|60.48|K|0|K0III-IV|3.23|275.328|-2.899|||
+Psi Velorum|Psi Velorum|Vel|51.39|2.89|61.37|F|0|F2IV|3.60|142.675|-40.467|||
+Mothallah|Alpha Trianguli|Tri|-34.63|39.34|63.33|F|0|F6IV|3.42|28.270|29.579|||
+Beta Pictoris|Beta Pictoris|Pic|51.37|10.58|63.41|A|0|A3V|3.85|86.821|-51.067|||
+Tureis|Rho Puppis|Pup|46.85|23.72|63.54|F|0|F2mF5IIp|2.83|121.886|-24.304|||
+Larawag|Epsilon Scorpii|Sco|10.21|-51.60|63.71|K|1|K2IIIb|2.29|252.541|-34.293|||
+Alpha Chamaeleontis|Alpha Chamaeleontis|Cha|49.51|-17.88|63.80|F|0|F5III|4.05|124.631|-76.920|||
+Nu2 Canis Majoris|Nu2 Canis Majoris|CMa|39.75|34.94|64.42|K|0|K1III+...|3.95|99.171|-19.256|||
+Alpha Caeli|Alpha Caeli|Cae|48.98|21.65|65.77|F|0|F2V|4.44|70.141|-41.864|||
+Hamal|Alpha Arietis|Ari|-31.05|43.65|65.81|K|1|K2III|2.01|31.793|23.462|||
+Tau Cygni|Tau Cygni|Cyg|-53.39|-6.69|66.35|F|0|F1IV|3.74|318.698|38.045|||
+Aldebaran|Alpha Tauri|Tau|0.92|53.94|66.64|K|1|K5III|0.87|68.980|16.509|||
+Gamma Doradus|Gamma Doradus|Dor|53.14|9.53|66.74|F|0|F4III|4.26|64.006|-51.487|||
+Kappa Tucanae|Kappa Tucanae|Tuc|47.54|-27.07|68.35|F|0|F6IV|4.25|18.941|-68.876|||
+Theta Draconis|Theta Draconis|Dra|-54.82|0.18|68.61|F|0|F8IV-V|4.01|240.473|58.565|||
+Nu Octantis|Nu Octantis|Oct|39.41|-38.44|69.14|K|0|K0III|3.73|325.369|-77.390|||
+Epsilon Serpentis|Epsilon Serpentis|Ser|-12.65|-54.15|70.44|A|0|A2m|3.71|237.704|4.478|||
+Zeta Leporis|Zeta Leporis|Lep|35.30|42.98|70.47|A|0|A2Vann|3.55|86.739|-14.822|||
+Kappa Reticuli|Kappa Reticuli|Ret|55.13|-8.09|70.72|F|0|F5IV-V|4.71|52.343|-62.938|||
+Alpha Hydri|Alpha Hydri|Hyi|52.97|-18.70|71.79|F|0|F0V|2.86|29.692|-61.570|||
+Syrma|Iota Virginis|Vir|21.40|-52.27|72.53|F|0|F7V|4.07|214.004|-6.001|||
+Aljanah|Epsilon Cygni|Cyg|-54.86|-13.73|72.71|K|1|K0III|2.48|311.553|33.970|||
+Eta Scorpii|Eta Scorpii|Sco|15.33|-54.77|73.48|F|0|F3p|3.32|258.038|-43.239|||
+Unukalhai|Alpha Serpentis|Ser|-14.00|-55.32|73.96|K|1|K2III|2.63|236.067|6.426|||
+Heze|Zeta Virginis|Vir|32.21|-46.99|74.08|A|0|A3V|3.38|203.673|-0.596|||
+Dziban|Psi1 Draconis|Dra|-55.82|12.85|74.48|F|0|F5IV-V|4.57|265.485|72.149|Dziban B:G||
+Alphecca|Alpha Coronae Borealis|CrB|-38.38|-42.82|75.05|A|0|A0V|2.22|233.672|26.715|||
+Sarin|Delta Herculis|Her|-41.96|-39.37|75.13|A|0|A3IVv SB|3.12|258.758|24.839|||
+Gamma Tucanae|Gamma Tucanae|Tuc|33.94|-46.69|75.20|F|0|F1III|3.99|349.357|-58.236|||
+Zubenelgenubi|Alpha2 Librae|Lib|19.46|-54.43|75.80|A|0|A3IV|2.75|222.720|-16.042|||
+Alrakis|Mu Draconis|Dra|-57.31|-7.75|75.85|F|0|F7 V|5.63|256.331|54.469|||
+Iota Leonis|Iota Leonis|Leo|53.96|22.24|77.21|F|0|F2IV SB|4.00|170.981|10.530|||
+Kappa Phoenicis|Kappa Phoenicis|Phe|38.85|-43.78|77.66|A|0|A7V|3.93|6.551|-43.680|||
+Kaus Borealis|Lambda Sagittarii|Sgr|-7.83|-58.21|78.18|K|1|K1IIIb|2.82|276.993|-25.422|||
+Eta Indi|Eta Indi|Ind|13.58|-57.40|78.84|A|0|A6:var|4.51|311.009|-51.921|||
+Regulus|Alpha Leonis|Leo|42.86|40.78|79.30|B|0|B7V|1.36|152.093|11.967|||
+Graffias|Xi Scorpii|Sco|-0.02|-59.18|79.36|F|0|F6 IV-V|4.84|241.092|-11.375|||
+Kaffaljidhma|Gamma Ceti|Cet|-11.33|58.16|79.61|A|0|A3V|3.47|40.825|3.236|||
+Merak|Beta Ursae Majoris|UMa|-30.41|50.94|79.74|A|0|A1V|2.34|165.460|56.382|||
+Megrez|Delta Ursae Majoris|UMa|-43.91|40.33|80.51|A|0|A3Vvar|3.32|183.856|57.033|||
+Alsephina|Delta Velorum|Vel|59.59|-2.16|80.55|A|0|A1V|1.93|131.176|-54.709|||
+Menkalinan|Beta Aurigae|Aur|-13.06|58.42|81.11|A|0|A2V|1.90|89.882|44.947|||
+Alcor|80 Ursae Majoris|UMa|-55.29|23.17|81.72|A|0|A5V SB|3.99|201.306|54.988|||
+Tegmine|Zeta2 Cancri|Cnc|25.68|54.33|81.80|G|0|G0V|4.67|123.053|17.648|||
+Cebalrai|Beta Ophiuchi|Oph|-29.34|-52.46|81.85|K|1|K2III|2.76|265.868|4.567|||
+Gamma Crateris|Gamma Crateris|Crt|60.01|-5.68|82.32|A|0|A9V|4.06|171.221|-17.684|||
+Alioth|Epsilon Ursae Majoris|UMa|-51.09|32.15|82.55|A|0|A0p|1.76|193.507|55.960|||
+Okab|Zeta Aquilae|Aql|-44.17|-41.40|83.03|A|0|A0Vn|2.99|286.353|13.863|||
+Phecda|Gamma Ursae Majoris|UMa|-38.26|46.98|83.18|A|0|A0V SB|2.41|178.458|53.695|||
+Ankaa|Alpha Phoenicis|Phe|39.30|-46.84|84.72|K|1|K0III...|2.40|6.571|-42.306|||
+Terebellum|Omega Sagittarii|Sgr|-15.69|-59.11|84.76|G|0|G3/G5III|4.70|298.960|-26.300|||
+Mizar|Zeta Ursae Majoris|UMa|-56.69|24.22|85.81|A|0|A2V|2.23|200.981|54.925|Mizar B:A||
+Lambda Andromedae|Lambda Andromedae|And|-57.96|20.98|86.13|G|0|G8III-IV|3.81|354.391|46.458|||
+Seginus|Gamma Boötis|Boo|-57.06|-23.91|86.79|A|0|A7IIIvar|3.04|218.020|38.308|||
+Algorab|Delta Corvi|Crv|55.88|-26.62|86.86|B|0|B9.5V|2.94|187.466|-16.515|||
+Wazn|Beta Columbae|Col|54.41|29.74|87.18|K|1|K1.5III|3.12|87.740|-35.768|||
+Ascella|Zeta Sagittarii|Sgr|-8.12|-61.50|88.20|A|0|A3IV|2.60|285.653|-29.880|||
+Sabik|Eta Ophiuchi|Oph|-6.61|-62.39|88.37|A|0|A2.5Va|2.43|257.595|-15.725|||
+Gacrux|Gamma Crux|Cru|54.01|-31.40|88.56|M|1|M4III|1.59|187.791|-57.113|||
+Cursa|Beta Eridani|Eri|26.85|56.71|89.36|A|0|A3IIIvar|2.78|76.962|-5.086|||
+Gumala|HIP 94645|Sgr|-14.64|-61.18|89.85|F|0|F8V|6.25|288.888|-24.179|||
+Algol|Beta Persei|Per|-32.44|53.93|89.92|B|0|B8V|2.09|47.042|40.956|||
+Delta Muscae|Delta Muscae|Mus|52.57|-35.19|90.90|K|1|K2III|3.61|195.566|-71.549|||
+Kappa Ophiuchi|Kappa Ophiuchi|Oph|-30.14|-55.83|91.46|K|1|K2IIIvar|3.19|254.417|9.375|||
+Zeta1 Aquarii|Zeta1 Aquarii|Aqr|-57.79|-26.51|91.87|F|0|F3III-IV|3.65|337.208|-0.020|||
+Athebyne|Eta Draconis|Dra|-63.58|2.87|92.08|G|1|G8III|2.73|245.998|61.514|||
+Biham|Theta Pegasi|Peg|-58.83|-24.47|92.29|A|0|A2V|3.52|332.550|6.198|||
+Beta Caeli|Beta Caeli|Cae|55.47|32.13|93.51|F|0|F3V|5.04|70.514|-37.144|||
+Citalá|HIP 33719|Mon|40.29|50.25|94.46|G|0|G0III-IV|6.29|105.075|-5.367|||
+Praecipua|46 Leonis Minoris|LMi|11.22|63.56|94.87|K|1|K0III-IV|3.79|163.328|34.215|||
+Taiyi|8 Draconis|Dra|-54.76|34.56|95.54|A|0|A5n|5.23|193.869|65.438|||
+Diphda|Beta Ceti|Cet|-60.51|23.02|96.32|K|1|K0III|2.04|10.897|-17.987|||
+Kurhah|Xi Cephei|Cep|-62.49|18.10|96.52|A|0|Am|4.26|330.947|64.628|||
+Alpha Pictoris|Alpha Pictoris|Pic|65.03|-2.18|96.55|A|0|A7IV|3.24|102.048|-61.941|||
+Alnasl|Gamma2 Sagittarii|Sgr|-1.04|-65.16|96.87|K|1|K0III|2.98|271.452|-30.424|||
+Alpheratz|Alpha Andromedae|And|-60.61|24.77|97.01|B|0|B9p|2.07|2.097|29.090|||
+Beta Reticuli|Beta Reticuli|Ret|64.48|-10.49|97.39|K|1|K0IV SB|3.84|56.049|-64.807|||
+Altais|Delta Draconis|Dra|-64.59|9.83|97.42|G|1|G9III|3.07|288.138|67.662|||
+Alpha Indi|Alpha Indi|Ind|8.49|-65.06|98.33|K|1|K0III|3.11|309.392|-47.292|||
+Theta Indi|Theta Indi|Ind|18.47|-63.10|98.78|A|0|A5V|4.39|319.966|-53.449|||
+Xuange|Lambda Boötis|Boo|-65.73|-3.47|99.02|A|0|A0sh|4.18|214.096|46.088|||
+Ruchbah|Delta Cassiopeiae|Cas|-52.53|39.86|99.41|A|0|A5Vv SB|2.66|21.453|60.235|||
+Beta Circini|Beta Circini|Cir|41.64|-51.22|99.65|A|0|A3V|4.07|229.379|-58.801|||
+Lambda Geminorum|Lambda Geminorum|Gem|23.70|62.01|101|A|0|A3V...|3.58|109.523|16.540|||
+Rotanev|Beta Delphini|Del|-56.83|-34.31|101|F|0|F5IV|3.64|309.387|14.595|||
+Pi Hydrae|Pi Hydrae|Hya|39.92|-53.03|101|K|1|K2III|3.25|211.593|-26.682|||
+Alnair|Alpha Gruis|Gru|11.54|-65.41|101|B|0|B7IV|1.73|332.058|-46.961|||
+Edasich|Iota Draconis|Dra|-66.32|4.60|101|K|1|K2III|3.29|231.232|58.966|||
+Gamma Mensae|Gamma Mensae|Men|63.55|-20.55|102|K|0|K4III|5.18|82.970|-76.341|||
+Alpha Lacertae|Alpha Lacertae|Lac|-64.76|13.71|103|A|0|A1V|3.76|337.823|50.282|||
+Gamma Ophiuchi|Gamma Ophiuchi|Oph|-31.44|-59.10|103|A|0|A0V|3.75|266.973|2.707|||
+Alkaid|Eta Ursae Majoris|UMa|-66.81|11.35|104|B|0|B3V SB|1.85|206.885|49.313|||
+Omega Piscium|Omega Piscium|Psc|-66.36|12.99|104|F|0|F4IV|4.03|359.828|6.863|||
+Epsilon Pavonis|Epsilon Pavonis|Pav|41.65|-53.29|105|A|0|A0V|3.97|300.148|-72.911|||
+Xi Serpentis|Xi Serpentis|Ser|-12.45|-66.51|105|F|0|F0IIIp|3.54|264.397|-15.399|||
+Delta Andromedae|Delta Andromedae|And|-58.73|33.73|106|K|1|K3III...|3.27|9.832|30.861|||
+Algedi|Alpha2 Capricorni|Cap|-35.03|-58.07|106|G|1|G6/G8III|3.58|304.514|-12.545|||
+Sadalbari|Mu Pegasi|Peg|-67.89|0.81|106|M|1|M2III|3.51|342.501|24.602|||
+Yed Posterior|Epsilon Ophiuchi|Oph|-10.13|-67.24|106|G|1|G8III|3.23|244.580|-4.693|||
+Beta Volantis|Beta Volantis|Vol|67.21|-12.17|108|K|1|K2IIIvar|3.77|126.434|-66.137|||
+Eta Herculis|Eta Herculis|Her|-60.73|-31.91|109|G|1|G8III-IV|3.48|250.724|38.922|||
+Eta Antliae|Eta Antliae|Ant|68.56|2.47|109|A|0|A8IV|5.23|149.718|-35.891|||
+Alhena|Gamma Geminorum|Gem|19.85|65.86|109|A|0|A0IV|1.93|99.428|16.399|||
+Vindemiatrix|Epsilon Virginis|Vir|50.92|-46.37|110|G|1|G8IIIvar|2.85|195.544|10.959|||
+Zibal|Zeta Eridani|Eri|13.83|67.51|110|A|0|A5m|4.80|48.958|-8.820|||
+Sceptrum|53 Eridani|Eri|35.84|58.89|110|K|1|K1III|3.86|69.545|-14.304|||
+Nusakan|Beta Coronae Borealis|CrB|-49.62|-48.62|112|F|0|F0p|3.66|231.957|29.106|||
+Gamma Trianguli|Gamma Trianguli|Tri|-42.23|55.33|112|A|0|A1Vnn|4.03|34.329|33.847|||
+Lambda Hydrae|Lambda Hydrae|Hya|66.62|20.36|113|K|1|K0III|3.61|152.647|-12.354|||
+Grumium|Xi Draconis|Dra|-69.42|-5.87|113|K|1|K2III|3.73|268.382|56.873|||
+Misam|Kappa Persei|Per|-37.33|58.64|113|K|1|K0III|3.79|47.374|44.858|||
+Alkalurops|Mu1 Boötis|Boo|-60.62|-34.38|113|F|0|F0V|4.31|231.123|37.377|Alkalurops B:G||
+Miaplacidus|Beta Carinae|Car|67.13|-19.22|113|A|0|A2IV|1.67|138.301|-69.717|||
+Theta Hydrae|Theta Hydrae|Hya|52.58|46.08|113|B|0|B9.5V|3.89|138.591|2.314|||
+Delta Leporis|Delta Leporis|Lep|50.20|48.76|114|G|1|G8III/IV|3.76|87.830|-20.879|||
+Theta Ceti|Theta Ceti|Cet|-39.05|58.35|114|K|1|K0III|3.60|21.006|-8.183|||
+Cor Caroli|Alpha2 Canum Venaticorum|CVn|-61.86|33.31|115|A|0|A0spe...|2.89|194.007|38.318|Cor Caroli B:F||
+Alpha Horologii|Alpha Horologii|Hor|64.67|27.61|115|K|1|K1III|3.85|63.500|-42.294|||
+Iota Cephei|Iota Cephei|Cep|-65.68|25.30|115|K|1|K0III|3.50|342.420|66.200|||
+Iota Microscopii|Iota Microscopii|Mic|3.90|-70.34|116|F|0|F1IV|5.11|312.121|-43.989|||
+Upsilon Ursae Majoris|Upsilon Ursae Majoris|UMa|-30.62|63.65|116|F|0|F0IV|3.78|147.748|59.039|||
+Nu Tauri|Nu Tauri|Tau|5.78|70.58|117|A|0|A1V|3.91|60.789|5.989|||
+Mu Velorum|Mu Velorum|Vel|69.04|-15.97|117|G|1|G5III SB|2.69|161.692|-49.420|||
+Zeta Lupi|Zeta Lupi|Lup|41.92|-57.19|117|G|1|G8III|3.41|228.071|-52.099|||
+Elgafar|Phi Virginis|Vir|18.15|-68.80|118|G|0|G2III|4.81|217.051|-2.228|||
+Gamma Equulei|Gamma Equulei|Equ|-61.69|-35.77|118|F|0|F0p|4.70|317.585|10.132|||
+Iota Geminorum|Iota Geminorum|Gem|13.49|70.40|120|G|1|G9III+...|3.78|111.432|27.798|||
+Iota2 Cygni|Iota2 Cygni|Cyg|-71.30|-8.21|121|A|0|A5Vn|3.76|292.426|51.730|||
+Tau Sagittarii|Tau Sagittarii|Sgr|-11.68|-71.04|122|K|1|K1/K2III|3.32|286.735|-27.670|||
+Beid|Omicron1 Eridani|Eri|23.83|67.95|122|F|0|F2II-III|4.04|62.966|-6.838|||
+Delta Boötis|Delta Boötis|Boo|-57.61|-43.24|122|G|1|G8III|3.46|228.876|33.315|||
+Delta Normae|Delta Normae|Nor|30.39|-65.46|122|A|0|Am|4.73|241.623|-45.173|||
+Dubhe|Alpha Ursae Majoris|UMa|-43.67|57.63|123|F|0|F7V comp|1.81|165.932|61.751|||
+Rho Cygni|Rho Cygni|Cyg|-72.47|0.94|124|G|1|G8III|3.98|323.495|45.592|||
+Lambda Aquilae|Lambda Aquilae|Aql|-36.53|-62.62|124|B|0|B9Vn|3.43|286.562|-4.883|||
+Eta Ceti|Eta Ceti|Cet|-49.33|53.20|124|K|1|K2III|3.46|17.147|-10.182|||
+Rasalas|Mu Leonis|Leo|29.58|66.30|124|K|1|K0III|3.88|148.191|26.007|||
+Kappa Cygni|Kappa Cygni|Cyg|-72.44|-6.88|124|K|1|K0III|3.80|289.276|53.368|||
+Alpha Volantis|Alpha Volantis|Vol|71.01|-16.02|125|A|0|Am|4.00|135.612|-66.396|||
+Meridiana|Alpha Coronae Austrini|CrA|0.58|-72.89|125|A|0|A0/A1V|4.11|287.368|-37.904|||
+Fuyue|HIP 87261|Sco|8.26|-72.54|126|K|1|K0/K1III|3.19|267.464|-37.043|||
+Delta Aurigae|Delta Aurigae|Aur|-26.24|68.18|126|K|1|K0III|3.72|89.882|54.285|||
+Zeta Telescopii|Zeta Telescopii|Tel|17.91|-70.88|126|G|1|G8/K0III|4.10|277.208|-49.071|||
+Gamma2 Delphini|Gamma2 Delphini|Del|-64.26|-34.90|126|K|1|K1IV|4.27|311.665|16.124|||
+Beta Trianguli|Beta Trianguli|Tri|-46.55|56.57|127|A|0|A5III|3.00|32.386|34.987|||
+Rho1 Sagittarii|Rho1 Sagittarii|Sgr|-25.13|-68.84|127|F|0|F0III/IV|3.92|290.418|-17.847|||
+Lambda Muscae|Lambda Muscae|Mus|65.63|-32.70|127|A|0|A7III|3.63|176.402|-66.729|||
+Iota1 Normae|Iota1 Normae|Nor|40.81|-61.29|128|A|0|A7IV|4.63|240.884|-57.775|||
+Gamma2 Normae|Gamma2 Normae|Nor|33.11|-65.85|129|G|1|G8III|4.01|244.960|-50.156|||
+Epsilon Gruis|Epsilon Gruis|Gru|27.26|-68.52|129|A|0|A3V|3.49|342.139|-51.317|||
+Ashlesha|Epsilon Hydrae|Hya|48.16|55.95|129|G|1|G0III-IV|3.38|131.694|6.419|||
+Xi Hydrae|Xi Hydrae|Hya|71.69|-17.97|130|G|1|G8III|3.54|173.251|-31.858|||
+Mu Andromedae|Mu Andromedae|And|-61.24|41.42|130|A|0|A5V|3.86|14.188|38.499|||
+Algieba|Gamma1 Leonis|Leo|44.08|59.46|130|K|1|K0III|2.01|154.993|19.841|||
+Gamma Centauri|Gamma Centauri|Cen|62.97|-38.70|130|A|0|A1IV|2.20|190.380|-48.960|||
+Subra|Omicron Leonis|Leo|52.00|52.73|130|A|0|A5V+...|3.52|145.288|9.892|||
+Asellus Australis|Delta Cancri|Cnc|34.83|65.43|131|K|1|K0III|3.94|131.171|18.154|||
+Kochab|Beta Ursae Minoris|UMi|-68.48|28.57|131|K|1|K4IIIvar|2.07|222.677|74.156|||
+Tau Centauri|Tau Centauri|Cen|64.25|-37.51|131|A|0|A2V|3.85|189.426|-48.541|||
+Zeta2 Scorpii|Zeta2 Scorpii|Sco|21.67|-71.30|132|K|1|K4III|3.62|253.646|-42.361|||
+Markab|Alpha Pegasi|Peg|-74.72|-2.24|133|B|0|B9.5III|2.49|346.190|15.205|||
+Gamma Hydrae|Gamma Hydrae|Hya|56.41|-49.21|134|G|1|G8III|2.99|199.730|-23.172|||
+Elnath|Beta Tauri|Tau|-2.62|74.83|134|B|0|B7III|1.65|81.573|28.607|||
+Arkab Posterior|Beta2 Sagittarii|Sgr|8.77|-74.42|134|F|0|F2III|4.27|290.805|-44.800|||
+Eta Cygni|Eta Cygni|Cyg|-71.02|-24.43|135|K|1|K0IIIvar|3.89|299.077|35.083|||
+Beta1 Tucanae|Beta1 Tucanae|Tuc|59.71|-44.97|135|B|0|B9V|4.36|7.886|-62.958|||
+Beta Pavonis|Beta Pavonis|Pav|38.75|-64.39|135|A|0|A5IV|3.42|311.240|-66.203|||
+Azha|Eta Eridani|Eri|9.40|74.87|137|K|1|K1III-IV|3.89|44.107|-8.898|||
+Xi Herculis|Xi Herculis|Her|-61.80|-43.42|137|K|1|K0III|3.70|269.441|29.248|||
+Delta Sculptoris|Delta Sculptoris|Scl|-32.19|-68.47|137|A|0|A0V|4.59|357.231|-28.130|||
+Tania Borealis|Lambda Ursae Majoris|UMa|-5.45|75.48|138|A|0|A2IV|3.45|154.274|42.914|||
+Gamma Piscium|Gamma Piscium|Psc|-75.12|-9.91|138|G|1|G7III|3.70|349.291|3.282|||
+Eta Apodis|Eta Apodis|Aps|61.46|-45.03|138|A|0|A2m...|4.89|214.558|-81.008|||
+Kornephoros|Beta Herculis|Her|-47.85|-59.08|139|G|1|G8III|2.78|247.555|21.490|||
+Achernar|Alpha Eridani|Eri|71.28|-26.49|139|B|1|B3Vp|0.45|24.428|-57.237|||
+Delta Hydri|Delta Hydri|Hyi|70.81|-28.18|140|A|0|A3V|4.08|35.437|-68.659|||
+Gamma2 Volantis|Gamma2 Volantis|Vol|74.63|-15.26|140|G|1|G8IIIvar|3.78|107.187|-70.499|||
+Zeta Volantis|Zeta Volantis|Vol|73.97|-19.23|141|K|1|K0III|3.93|115.455|-72.606|||
+Kappa Geminorum|Kappa Geminorum|Gem|20.89|73.60|141|G|1|G8III|3.57|116.112|24.398|||
+Mu Horologii|Mu Horologii|Hor|75.90|-9.90|142|F|0|F0IV|5.12|45.904|-59.738|||
+Omicron Sagittarii|Omicron Sagittarii|Sgr|-19.86|-73.48|142|K|1|K0III|3.76|286.171|-21.741|||
+Delta Phoenicis|Delta Phoenicis|Phe|73.60|-21.47|142|K|1|K0III-IV|3.93|22.813|-49.073|||
+Beta Piscis Austrini|Beta Piscis Austrini|PsA|-18.96|-74.98|143|A|0|A1V|4.29|337.876|-32.346|||
+Zeta Cygni|Zeta Cygni|Cyg|-74.83|-17.61|143|G|1|G8II SB|3.21|318.234|30.227|||
+Kaus Australis|Epsilon Sagittarii|Sgr|1.08|-76.91|143|B|0|B9.5III|1.79|276.043|-34.385|||
+Nu Hydrae|Nu Hydrae|Hya|76.72|6.64|144|K|1|K0/K1III|3.11|162.406|-16.194|||
+Epsilon Phoenicis|Epsilon Phoenicis|Phe|44.95|-62.64|144|K|1|K0III|3.88|2.353|-45.747|||
+Psi Ursae Majoris|Psi Ursae Majoris|UMa|-18.92|74.81|145|K|1|K1III|3.00|167.416|44.498|||
+Kraz|Beta Corvi|Crv|68.42|-36.19|146|G|1|G5II|2.65|188.597|-23.397|||
+Eta Sagittarii|Eta Sagittarii|Sgr|4.82|-77.31|146|M|1|M2III|3.10|274.407|-36.762|||
+Gamma Coronae Borealis|Gamma Coronae Borealis|CrB|-51.59|-57.82|146|A|0|A1Vs|3.81|235.686|26.296|||
+Ain|Epsilon Tauri|Tau|-3.25|77.54|147|K|1|K0III|3.53|67.154|19.180|||
+Alpha Monocerotis|Alpha Monocerotis|Mon|57.10|52.90|148|K|1|K0III|3.94|115.312|-9.551|||
+Epsilon Draconis|Epsilon Draconis|Dra|-76.05|16.76|148|G|1|G8III|3.84|297.043|70.268|||
+Beta Octantis|Beta Octantis|Oct|61.28|-48.48|149|A|0|A9IV/V|4.13|341.515|-81.382|||
+Delta Doradus|Delta Doradus|Dor|77.33|-7.50|150|A|0|A7V|4.34|86.193|-65.736|||
+Chamukuy|Theta2 Tauri|Tau|0.55|77.88|150|A|0|A7III|3.40|67.166|15.871|||
+Alrescha|Alpha Piscium|Psc|-32.70|71.26|151|A|0|A2|3.82|30.512|2.764|||
+Nu Ophiuchi|Nu Ophiuchi|Oph|-24.45|-74.52|151|K|1|K0III|3.32|269.757|-9.774|||
+Epsilon Hydri|Epsilon Hydri|Hyi|74.38|-25.55|152|B|0|B9III|4.12|39.897|-68.267|||
+Phi Fornacis|Phi Fornacis|For|65.74|43.22|152|A|0|A2/A3V|5.13|37.007|-33.811|||
+Gienah|Gamma Corvi|Crv|73.42|-28.63|154|B|0|B8III|2.58|183.952|-17.542|||
+Phi Eridani|Phi Eridani|Eri|79.06|-7.79|154|B|0|B8IV-V|3.56|34.127|-51.512|||
+Beta Leonis Minoris|Beta Leonis Minoris|LMi|8.66|78.58|154|G|1|G8III-IV|4.20|156.971|36.707|||
+Delta Piscis Austrini|Delta Piscis Austrini|PsA|-18.72|-76.85|154|G|1|G8III|4.20|343.987|-32.540|||
+Eltanin|Gamma Draconis|Dra|-77.65|-15.05|154|K|1|K5III|2.24|269.152|51.489|||
+Theta1 Tauri|Theta1 Tauri|Tau|0.28|79.61|154|G|1|G7III|3.84|67.144|15.962|||
+Alya|Theta1 Serpentis|Ser|-47.90|-63.07|155|A|0|A5V|4.62|284.055|4.204|Alya B:A||
+Epsilon Aquilae|Epsilon Aquilae|Aql|-57.96|-53.50|155|K|1|K2III|4.02|284.906|15.068|||
+Epsilon Herculis|Epsilon Herculis|Her|-63.19|-47.87|155|A|0|A0V|3.92|255.072|30.926|||
+Beta Serpentis|Beta Serpentis|Ser|-34.73|-71.27|155|A|0|A3V|3.65|236.547|15.422|||
+Theta Chamaeleontis|Theta Chamaeleontis|Cha|74.66|-27.39|155|K|1|K0III-IV|4.34|125.162|-77.484|||
+Secunda Hyadum|Delta1 Tauri|Tau|-2.75|79.34|156|G|1|G8III|3.77|65.734|17.543|||
+Gamma Apodis|Gamma Apodis|Aps|58.45|-53.91|156|K|1|K0IV SB|3.86|248.364|-78.897|||
+Beta Apodis|Beta Apodis|Aps|57.12|-55.50|157|K|1|K0III|4.23|250.772|-77.517|||
+Nashira|Gamma Capricorni|Cap|-46.82|-64.45|157|A|0|A7III:mp...|3.69|325.023|-16.662|||
+Alkes|Alpha Crateris|Crt|80.05|1.32|159|K|1|K1III|4.08|164.944|-18.299|||
+Merga|38 Boötis|Boo|-78.99|-13.93|160|F|0|F7IVw|5.76|222.328|46.116|||
+Rho Boötis|Rho Boötis|Boo|-59.25|-54.68|160|K|1|K3III|3.57|217.958|30.371|||
+Zeta Horologii|Zeta Horologii|Hor|79.36|-6.07|160|F|0|F4IV|5.21|40.165|-54.550|||
+Nihal|Beta Leporis|Lep|55.33|58.18|160|G|1|G5II|2.81|82.061|-20.759|||
+Skat|Delta Aquarii|Aqr|-61.15|-52.09|161|A|0|A3V|3.27|343.663|-15.821|||
+Acamar|Theta1 Eridani|Eri|74.51|30.32|161|A|0|A4III+...|2.88|44.565|-40.305|||
+Prima Hyadum|Gamma Tauri|Tau|-1.29|80.50|162|G|1|G8III|3.65|64.948|15.628|||
+Alpha Reticuli|Alpha Reticuli|Ret|81.06|-5.72|162|G|1|G7III|3.33|63.606|-62.474|||
+Gomeisa|Beta Canis Minoris|CMi|39.68|70.08|162|B|0|B8Vvar|2.89|111.788|8.289|||
+Salm|Tau Pegasi|Peg|-79.85|10.53|162|A|0|A5V|4.58|350.159|23.740|||
+Zubenelhakrabi|Gamma Librae|Lib|11.92|-79.92|163|K|1|K0III|3.91|233.882|-14.790|||
+Sadachbia|Gamma Aquarii|Aqr|-71.56|-37.76|164|A|0|A0V|3.86|335.414|-1.387|||
+Mesarthim|Gamma2 Arietis|Ari|-49.24|64.28|164|A|0|A1p Si|3.88|28.383|19.294|||
+Fawaris|Delta Cygni|Cyg|-79.57|-15.89|165|B|0|B9.5III|2.86|296.244|45.131|||
+Chertan|Theta Leonis|Leo|66.78|46.11|165|A|0|A2V|3.33|168.560|15.430|||
+Mahasim|Theta Aurigae|Aur|-8.02|80.85|166|A|0|A0p Si|2.65|89.930|37.213|||
+Bharani|41 Arietis|Ari|-36.92|72.39|166|B|0|B8Vn|3.61|42.496|27.261|||
+Jishui|Omicron Geminorum|Gem|7.05|81.08|166|F|0|F3III|4.89|114.791|34.584|||
+Zeta Hydrae|Zeta Hydrae|Hya|54.92|60.26|167|G|1|G8III-IV|3.11|133.848|5.946|||
+Gamma Comae Berenices|Gamma Comae Berenices|Com|27.42|76.80|167|K|1|K2IIICN+...|4.35|186.734|28.268|||
+Eta Aquarii|Eta Aquarii|Aqr|-75.08|-32.11|168|B|0|B9IV-Vn|4.04|338.839|-0.117|||
+Alpha Doradus|Alpha Doradus|Dor|81.24|8.82|169|A|0|A0V:|3.30|68.499|-55.045|||
+Mu Serpentis|Mu Serpentis|Ser|-6.56|-81.71|170|A|0|A0V|3.54|237.405|-3.430|||
+Botein|Delta Arietis|Ari|-24.51|78.23|170|K|1|K2IIIvar|4.35|47.907|19.727|||
+Beta Lacertae|Beta Lacertae|Lac|-80.45|16.01|170|G|1|G9III|4.42|335.890|52.229|||
+Alkarab|Upsilon Pegasi|Peg|-81.20|12.22|170|F|0|F8IV|4.42|351.345|23.404|||
+Yed Prior|Delta Ophiuchi|Oph|-12.64|-81.26|171|M|1|M1III|2.73|243.586|-3.694|||
+Lilii Borea|39 Arietis|Ari|-39.38|72.28|172|K|1|K1III|4.52|41.977|29.247|||
+Yildun|Delta Ursae Minoris|UMi|-71.88|40.31|172|A|0|A1Vn|4.35|263.054|86.586|||
+Beta Fornacis|Beta Fornacis|For|64.83|51.03|173|G|1|G8III|4.45|42.273|-32.406|||
+Marfik|Lambda Ophiuchi|Oph|-24.31|-78.92|173|A|0|A2V|3.82|247.728|1.984|||
+Revati|Zeta Piscium|Psc|-60.92|55.95|174|A|0|A7IV|5.21|18.433|7.575|||
+Beta Sculptoris|Beta Sculptoris|Scl|7.15|-82.43|174|B|0|B9.5IVMNpe.|4.38|353.243|-37.818|||
+Zeta Boötis|Zeta Boötis|Boo|-15.56|-81.56|176|A|0|A3IVn|3.78|220.287|13.728|||
+Epsilon Equulei|Epsilon Equulei|Equ|-66.28|-50.20|176|F|0|F5III...|5.30|314.769|4.293|||
+Gamma Pictoris|Gamma Pictoris|Pic|82.89|8.22|177|K|1|K1III|4.50|87.457|-56.167|||
+Tiaki|Beta Gruis|Gru|19.76|-80.86|177|M|1|M5III|2.07|340.667|-46.885|||
+Nembus|51 Andromedae|And|-63.03|54.43|177|K|1|K3III|3.59|24.498|48.628|||
+Upsilon4 Eridani|Upsilon4 Eridani|Eri|68.05|48.23|178|B|0|B9V|3.55|64.474|-33.798|||
+Delta Coronae Austrini|Delta Coronae Austrini|CrA|4.75|-83.29|179|K|1|K1III|4.57|287.087|-40.497|||
+Bunda|Xi Aquarii|Aqr|-60.53|-57.55|179|A|0|A7V|4.68|324.438|-7.854|||
+Peacock|Alpha Pavonis|Pav|27.33|-78.96|179|B|0|B2IV|1.94|306.412|-56.735|||
+Delta Horologii|Delta Horologii|Hor|76.62|33.32|179|A|0|A9V|4.93|62.711|-41.994|||
+Muscida|Omicron Ursae Majoris|UMa|-34.04|76.36|179|G|1|G4II-III|3.35|127.566|60.718|||
+Kappa1 Lupi|Kappa1 Lupi|Lup|47.49|-68.99|180|B|0|B9V|3.88|227.984|-48.738|||
+Alphard|Alpha Hydrae|Hya|73.64|40.00|180|K|1|K3III|1.99|141.897|-8.659|||
+Asellus Borealis|Gamma Cancri|Cnc|34.37|76.59|181|A|0|A1IV|4.66|130.821|21.469|||
+Gamma1 Caeli|Gamma1 Caeli|Cae|71.67|43.75|181|K|1|K2III|4.55|76.102|-35.483|||
+Rukbat|Alpha Sagittarii|Sgr|3.18|-84.07|182|B|0|B8V|3.96|290.972|-40.616|||
+Tau Puppis|Tau Puppis|Pup|82.85|14.37|182|K|1|K0III...|2.94|102.484|-50.615|||
+Gamma Sculptoris|Gamma Sculptoris|Scl|-17.68|-82.24|182|K|1|K1III|4.41|349.706|-32.532|||
+Epsilon Microscopii|Epsilon Microscopii|Mic|-19.38|-81.86|182|A|0|A0V|4.71|319.484|-32.173|||
+Iota Gruis|Iota Gruis|Gru|22.86|-81.13|183|K|1|K0III SB|3.88|347.590|-45.247|||
+Libertas|Xi Aquilae|Aql|-62.49|-56.64|184|K|1|K0III|4.71|298.562|8.461|||
+Taiyangshou|Chi Ursae Majoris|UMa|-41.77|73.29|184|K|1|K0III|3.69|176.513|47.779|||
+Gamma Trianguli Australis|Gamma Trianguli Australis|TrA|58.93|-60.41|184|A|0|A1V|2.87|229.728|-68.680|||
+Zubeneschamali|Beta Librae|Lib|11.74|-83.77|185|B|0|B8V|2.61|229.252|-9.383|||
+Delta Crateris|Delta Crateris|Crt|84.64|-3.06|186|K|1|K0III|3.56|169.835|-14.779|||
+Mu Leporis|Mu Leporis|Lep|51.45|67.20|186|B|0|B9IV: HgMn|3.29|78.233|-16.205|||
+Khambalia|Lambda Virginis|Vir|37.98|-75.84|186|A|0|A1V|4.52|214.777|-13.371|||
+Angetenar|Tau2 Eridani|Eri|38.27|75.77|187|K|1|K0III|4.76|42.760|-21.004|||
+Ancha|Theta Aquarii|Aqr|-68.31|-50.53|187|G|1|G8III-IV|4.17|334.208|-7.783|||
+Delta Indi|Delta Indi|Ind|30.34|-79.48|188|F|0|F0IV|4.40|329.479|-54.993|||
+Acubens|Alpha Cancri|Cnc|50.47|68.65|188|A|0|A5m|4.26|134.622|11.858|||
+Theta Geminorum|Theta Geminorum|Gem|3.13|85.17|189|A|0|A3III|3.60|103.197|33.961|||
+Iota Antliae|Iota Antliae|Ant|84.37|-13.14|190|K|1|K0III|4.60|164.179|-37.138|||
+Kitalpha|Alpha Equulei|Equ|-71.13|-47.30|190|G|1|G0III+...|3.92|318.956|5.248|||
+Lambda Pyxidis|Lambda Pyxidis|Pyx|83.59|18.90|192|G|1|G8III|4.71|140.801|-28.834|||
+Gamma Herculis|Gamma Herculis|Her|-49.52|-70.05|193|A|0|A9III|3.74|245.480|19.153|||
+Epsilon Sextantis|Epsilon Sextantis|Sex|81.13|28.28|193|F|0|F2III|5.25|154.408|-8.069|||
+Sigma Puppis|Sigma Puppis|Pup|83.30|21.18|194|K|1|K5III SB|3.25|112.308|-43.301|||
+Chi Lupi|Chi Lupi|Lup|28.67|-81.27|195|B|0|B9.5III-IV|3.97|237.740|-33.627|||
+Scheat|Beta Pegasi|Peg|-85.87|8.64|196|M|1|M2II-IIIvar|2.44|345.944|28.083|||
+Theta1 Microscopii|Theta1 Microscopii|Mic|-1.79|-86.47|197|A|0|A2p|4.80|320.190|-40.809|||
+Mirach|Beta Andromedae|And|-69.00|52.20|197|M|1|M0IIIvar|2.07|17.433|35.621|||
+Delta Arae|Delta Arae|Ara|41.56|-75.96|198|B|0|B8V|3.60|262.775|-60.684|||
+Minelauva|Delta Virginis|Vir|70.55|-50.35|198|M|1|M3III|3.39|193.901|3.397|||
+Alpha Scuti|Alpha Scuti|Sct|-34.95|-79.43|199|K|1|K2III|3.85|278.802|-8.244|||
+Alpha Tucanae|Alpha Tucanae|Tuc|43.21|-75.38|200|K|1|K3III|2.87|334.626|-60.260|||
+Castula|Upsilon2 Cassiopeiae|Cas|-72.37|48.09|200|G|1|G8III-IV|4.62|14.166|59.181|||
+Epsilon Trianguli Australis|Epsilon Trianguli Australis|TrA|57.77|-65.27|202|K|1|K0III|4.11|234.180|-66.317|||
+Izar|Epsilon Boötis|Boo|-55.39|-67.47|203|A|0|A0|2.35|221.247|27.074|||
+Alpha Lyncis|Alpha Lyncis|Lyn|15.53|85.98|203|M|1|M0IIIvar|3.14|140.264|34.393|||
+Zaurak|Gamma Eridani|Eri|37.17|79.12|203|M|1|M1IIIb Ca-1|2.97|59.507|-13.509|||
+Iota Piscis Austrini|Iota Piscis Austrini|PsA|-19.51|-85.34|204|B|0|B9.5V|4.35|326.237|-33.026|||
+Homam|Zeta Pegasi|Peg|-85.91|-16.92|204|B|0|B8.5V|3.41|340.365|10.831|||
+Zeta Scuti|Zeta Scuti|Sct|-32.67|-81.61|207|K|1|K0III|4.66|275.915|-8.934|||
+Gamma Pyxidis|Gamma Pyxidis|Pyx|83.48|27.82|207|K|1|K3III|4.02|132.633|-27.710|||
+Albali|Epsilon Aquarii|Aqr|-53.82|-69.69|208|A|0|A1V|3.78|311.919|-9.496|||
+Xi Tauri|Xi Tauri|Tau|-9.20|87.76|209|B|0|B9Vn|3.73|51.792|9.733|||
+Aldhanab|Gamma Gruis|Gru|-9.42|-88.03|211|B|0|B8III|3.00|328.482|-37.365|||
+Epsilon Leporis|Epsilon Leporis|Lep|60.87|64.72|213|K|1|K4III|3.19|76.365|-22.371|||
+Theemin|Upsilon2 Eridani|Eri|69.12|55.95|214|G|1|G8III|3.81|68.888|-30.562|||
+Situla|Kappa Aquarii|Aqr|-79.01|-40.81|214|K|1|K2III|5.04|339.439|-4.228|||
+Gamma Hydri|Gamma Hydri|Hyi|84.03|-29.15|214|M|1|M2III|3.26|56.809|-74.239|||
+Chechia|HIP 99894|Aql|-65.19|-60.51|214|G|0|G5|6.44|304.025|4.581|||
+Matar|Eta Pegasi|Peg|-88.90|3.87|214|G|1|G2II-III..|2.93|340.751|30.221|||
+Adhil|Xi Andromedae|And|-69.57|55.51|214|K|1|K0III-IV|4.87|20.585|45.529|||
+Theta Octantis|Theta Octantis|Oct|71.82|-53.21|217|K|1|K2III|4.78|0.399|-77.066|||
+Zeta Pavonis|Zeta Pavonis|Pav|53.29|-71.98|218|K|1|K2III|4.01|280.759|-71.428|||
+Eta2 Hydri|Eta2 Hydri|Hyi|81.90|-36.34|219|G|1|G5III|4.68|28.734|-67.647|||
+Eta Normae|Eta Normae|Nor|42.16|-79.18|219|G|1|G8III|4.65|240.804|-49.230|||
+Epsilon Coronae Borealis|Epsilon Coronae Borealis|CrB|-62.10|-65.09|221|K|1|K3III|4.14|239.397|26.878|||
+Delta Delphini|Delta Delphini|Del|-78.23|-44.92|223|A|0|A7IIIp d Del|4.43|310.865|15.075|||
+Upsilon Librae|Upsilon Librae|Lib|28.07|-85.80|224|K|1|K3III|3.60|234.256|-28.135|||
+Nekkar|Beta Boötis|Boo|-83.66|-34.45|225|G|1|G8III|3.49|225.487|40.391|||
+Nunki|Sigma Sagittarii|Sgr|-15.08|-89.55|228|B|0|B2.5V|2.05|283.816|-26.297|||
+Delta Serpentis|Delta Serpentis|Ser|-27.46|-86.61|228|F|0|F0IV|3.80|233.701|10.539|||
+Schedar|Alpha Cassiopeiae|Cas|-77.55|47.37|228|K|1|K0II-IIIvar|2.24|10.127|56.537|||
+Gamma Microscopii|Gamma Microscopii|Mic|-19.45|-88.88|229|G|1|G8III|4.67|315.323|-32.258|||
+Ginan|Epsilon Crux|Cru|79.49|-44.47|230|K|1|K3/K4III|3.59|185.340|-60.401|||
+Tania Australis|Mu Ursae Majoris|UMa|-3.34|91.09|230|M|1|M0III SB|3.06|155.582|41.500|||
+Nu Aurigae|Nu Aurigae|Aur|-12.94|90.23|230|K|1|K0III|3.97|87.872|39.148|||
+Tejat|Mu Geminorum|Gem|15.43|90.01|232|M|1|M3IIIvar|2.87|95.740|22.514|||
+Gamma Phoenicis|Gamma Phoenicis|Phe|90.04|-16.73|234|K|1|K5II-III|3.41|22.091|-43.318|||
+Delta Columbae|Delta Columbae|Col|80.15|44.38|234|G|1|G7II|3.85|95.528|-33.436|||
+Mu Hydrae|Mu Hydrae|Hya|90.25|15.93|234|K|1|K4III|3.83|156.523|-16.836|||
+Baten Kaitos|Zeta Ceti|Cet|-22.22|88.86|235|K|1|K2III|3.74|27.865|-10.335|||
+Phi Sagittarii|Phi Sagittarii|Sgr|-12.84|-91.40|239|B|0|B8.5III|3.17|281.414|-26.991|||
+Gamma Persei|Gamma Persei|Per|-57.04|73.18|243|G|1|G8III+...|2.91|46.199|53.506|||
+Haedus|Eta Aurigae|Aur|-23.62|89.91|243|B|0|B3V|3.18|76.629|41.234|||
+Musica|18 Delphini|Del|-79.52|-48.37|246|G|1|G6III:|5.51|314.608|10.839|||
+Ras Elased Australis|Epsilon Leonis|Leo|42.05|83.19|247|G|1|G0II|2.97|146.463|23.774|||
+Menkar|Alpha Ceti|Cet|-10.88|92.87|249|M|1|M2III|2.54|45.570|4.090|||
+Spica|Alpha Virginis|Vir|64.87|-67.44|250|B|1|B1V|0.98|201.298|-11.161|||
+Cujam|Omega Herculis|Her|-46.04|-81.52|250|B|0|B9p Cr|4.57|246.354|14.033|||
+Bellatrix|Gamma Orionis|Ori|27.34|89.83|252|B|1|B2III|1.64|81.283|6.350|||
+Alshat|Nu Capricorni|Cap|-48.65|-80.42|253|B|0|B9IV|4.77|305.166|-12.759|||
+Sualocin|Alpha Delphini|Del|-81.71|-46.60|254|B|0|B9V|3.77|309.910|15.912|||
+Tau Persei|Tau Persei|Per|-59.19|73.16|254|G|1|G4III...|3.93|43.564|52.762|||
+Kang|Kappa Virginis|Vir|42.00|-84.30|255|K|1|K3III|4.18|213.224|-10.274|||
+Veritate|14 Andromedae|And|-90.73|26.72|258|K|1|K0III|5.22|352.822|39.236|||
+Gamma Sagittae|Gamma Sagittae|Sge|-80.20|-50.18|258|K|1|K5III|3.51|299.689|19.492|||
+Phact|Alpha Columbae|Col|81.22|49.17|261|B|0|B7IV|2.65|84.912|-34.074|||
+Epsilon Columbae|Epsilon Columbae|Col|82.32|47.74|263|K|1|K1II/III|3.86|82.803|-35.471|||
+Ukdah|Iota Hydrae|Hya|79.34|52.53|263|K|1|K3IIIvar|3.90|144.964|-1.143|||
+Zhang|Upsilon1 Hydrae|Hya|90.17|30.63|264|G|1|G6/G8III|4.11|147.870|-14.847|||
+13 Comae Berenices|13 Comae Berenices|Com|62.57|71.88|265|A|0|A3V|5.17|186.077|26.099|||
+Zaniah|Eta Virginis|Vir|91.52|-26.93|265|A|0|A2IV|3.89|184.976|-0.667|||
+Alpha Arae|Alpha Arae|Ara|31.52|-90.28|267|B|0|B2Vne|2.84|262.960|-49.876|||
+Adhafera|Zeta Leonis|Leo|48.51|83.26|274|F|0|F0III|3.43|154.173|23.417|||
+Iota Ceti|Iota Ceti|Cet|-95.24|15.05|275|K|1|K2III|3.56|4.857|-8.824|||
+Phi1 Lupi|Phi1 Lupi|Lup|42.35|-86.68|275|K|1|K5III|3.57|230.452|-36.261|||
+Gamma Sextantis|Gamma Sextantis|Sex|88.08|40.02|278|A|0|A2V|5.07|148.127|-8.105|||
+Alpha Telescopii|Alpha Telescopii|Tel|19.02|-94.89|278|B|0|B3IV|3.49|276.743|-45.968|||
+Mimosa|Beta Crux|Cru|81.72|-51.98|279|B|1|B0.5III|1.25|191.930|-59.689|||
+Torcular|Omicron Piscium|Psc|-56.15|79.04|279|K|1|K0III|4.26|26.348|9.158|||
+Intercrus|HIP 46471|UMa|-9.68|96.23|280|K|1|K0III-IV|5.40|142.167|45.601|||
+Theta Crateris|Theta Crateris|Crt|96.79|-7.19|280|B|0|B9.5Vn|4.70|174.170|-9.802|||
+Polaris Australis|Sigma Octantis|Oct|80.59|-54.17|281|F|0|F0III|5.45|317.192|-88.956|||
+Alpha Sextantis|Alpha Sextantis|Sex|85.25|47.04|283|A|0|A0III|4.48|151.985|-0.372|||
+Kappa Mensae|Kappa Mensae|Men|90.99|-35.17|285|B|0|B9.5V|5.46|87.570|-79.361|||
+Theta Aquilae|Theta Aquilae|Aql|-64.83|-73.07|286|B|0|B9.5III|3.24|302.826|-0.821|||
+Brachium|Sigma Librae|Lib|37.90|-90.26|288|M|1|M3/M4III|3.25|226.018|-25.282|||
+Epsilon Octantis|Epsilon Octantis|Oct|75.13|-63.12|291|M|1|M6III|5.09|335.006|-80.440|||
+Omicron Tauri|Omicron Tauri|Tau|-10.13|97.92|291|G|1|G8III|3.61|51.203|9.029|||
+Upsilon Ceti|Upsilon Ceti|Cet|26.24|94.78|293|K|1|K5/M0III|3.99|30.001|-21.078|||
+Nu Virginis|Nu Virginis|Vir|97.69|12.23|294|M|1|M0III|4.04|176.465|6.529|||
+Beta Horologii|Beta Horologii|Hor|96.07|-21.92|295|A|0|A5III|4.98|44.699|-64.071|||
+Beemim|43 Eridani|Eri|81.02|56.37|296|K|1|K4III|3.97|66.009|-34.017|||
+Anser|Alpha Vulpeculae|Vul|-84.68|-50.91|297|M|1|M0 comp|4.44|292.176|24.665|||
+Zeta Apodis|Zeta Apodis|Aps|57.51|-80.34|297|K|1|K1III|4.76|260.498|-67.771|||
+Beta Chamaeleontis|Beta Chamaeleontis|Cha|84.42|-51.32|298|B|0|B5Vn|4.24|184.587|-79.312|||
+Wurren|Zeta Phoenicis|Phe|87.50|-46.20|299|B|0|B6V + B0V|3.94|17.096|-55.246|||
+Delta Octantis|Delta Octantis|Oct|80.40|-57.72|299|K|1|K2III|4.31|216.732|-83.668|||
+Mira|Omicron Ceti|Cet|-20.99|96.72|299|M|0|M5e-M9e|6.47|34.837|-2.978|||
+Eta Arae|Eta Arae|Ara|50.04|-85.42|299|K|1|K5III|3.77|252.446|-59.041|||
+Sargas|Theta Scorpii|Sco|22.06|-96.62|300|F|1|F1II|1.86|264.330|-42.998|||
+Thuban|Alpha Draconis|Dra|-93.08|34.84|303|A|0|A0III SB|3.67|211.097|64.376|||
+Tarf|Beta Cancri|Cnc|55.96|82.17|303|K|1|K4III|3.53|124.129|9.186|||
+Epsilon Ursae Minoris|Epsilon Ursae Minoris|UMi|-90.15|42.03|304|G|1|G5IIIvar|4.21|251.492|82.037|||
+Tau4 Eridani|Tau4 Eridani|Eri|52.87|84.32|305|M|1|M3/M4III|3.70|49.879|-21.758|||
+Eta Centauri|Eta Centauri|Cen|60.28|-79.34|306|B|1|B1Vn + A|2.33|218.877|-42.158|||
+Revati B|Zeta Piscium|Psc|-73.44|67.47|307|F|0|F7V|6.44|18.439|7.578|||
+Tau Herculis|Tau Herculis|Her|-95.18|-30.04|307|B|0|B5IV|3.91|244.935|46.313|||
+Rho Persei|Rho Persei|Per|-50.52|86.11|308|M|1|M3IIIvar|3.32|46.294|38.840|||
+Canopus|Alpha Carinae|Car|98.81|15.27|309|F|1|F0Ib|-0.62|95.988|-52.696|||
+Delta1 Gruis|Delta1 Gruis|Gru|10.43|-98.94|309|G|1|G6/G8III|3.97|337.317|-43.496|||
+Arkab Prior|Beta1 Sagittarii|Sgr|11.58|-100.26|314|B|0|B9V|3.96|290.660|-44.459|||
+Fafnir|42 Draconis|Dra|-100.04|9.46|315|K|1|K2III|4.82|276.496|65.563|||
+Alpha Muscae|Alpha Muscae|Mus|85.25|-52.83|315|B|0|B2IV-V|2.69|189.296|-69.136|||
+Tonatiuh|HIP 58952|Cam|-81.13|59.65|317|G|1|G9III|5.78|181.312|76.906|||
+Epsilon Corvi|Epsilon Corvi|Crv|94.38|-35.45|318|K|1|K2III|3.02|182.531|-22.620|||
+Gamma Scuti|Gamma Scuti|Sct|-30.30|-96.31|319|A|0|A1IV/V|4.67|277.299|-14.566|||
+Gamma2 Caeli|Gamma2 Caeli|Cae|86.53|52.25|321|F|0|F2IV/V|6.32|76.109|-35.705|||
+Acrux|Alpha1 Crux|Cru|87.53|-50.79|322|B|1|B0.5IV|0.77|186.650|-63.099|||
+Delta Sextantis|Delta Sextantis|Sex|94.10|37.23|322|B|0|B9.5V|5.19|157.370|-2.739|||
+Gamma Muscae|Gamma Muscae|Mus|86.99|-53.03|325|B|0|B5V|3.84|188.117|-72.133|||
+Dabih|Beta Capricorni|Cap|-49.51|-88.77|327|A|0|A5:n|3.05|305.253|-14.781|||
+Aldhibah|Zeta Draconis|Dra|-101.27|10.70|328|B|0|B6III|3.17|257.197|65.715|||
+Alterf|Lambda Leonis|Leo|45.75|91.00|329|K|1|K5IIIvar|4.32|142.930|22.968|||
+Aldulfin|Epsilon Delphini|Del|-83.77|-57.44|330|B|0|B6III|4.03|308.303|11.303|||
+Beta Equulei|Beta Equulei|Equ|-87.44|-52.54|331|A|0|A3V|5.16|320.723|6.811|||
+Iota Cancri|Iota Cancri|Cnc|27.93|98.14|331|G|1|G8Iab:|4.03|131.674|28.760|||
+Giausar|Lambda Draconis|Dra|-74.78|69.69|333|M|1|M0IIIvar|3.82|172.851|69.331|||
+Iota Lupi|Iota Lupi|Lup|68.05|-76.85|338|B|0|B2.5IV|3.55|214.851|-46.058|||
+Omicron Herculis|Omicron Herculis|Her|-84.47|-59.04|338|B|0|B9.5V|3.84|271.886|28.762|||
+Theta Antliae|Theta Antliae|Ant|101.18|18.04|339|A|0|A7V+...|4.78|146.050|-27.769|||
+Beta Crateris|Beta Crateris|Crt|102.48|-8.56|340|A|0|A1V|4.46|167.915|-22.826|||
+Beta Muscae|Beta Muscae|Mus|86.89|-55.25|342|B|0|B2V|3.04|191.570|-68.108|||
+Omega Carinae|Omega Carinae|Car|96.51|-35.49|342|B|0|B8III|3.29|153.434|-70.038|||
+Imai|Delta Crux|Cru|90.69|-49.06|345|B|0|B2IV|2.79|183.786|-58.749|||
+Kaus Media|Delta Sagittarii|Sgr|-5.42|-103.36|348|K|1|K3III|2.72|275.249|-29.828|||
+Alpherg|Eta Piscium|Psc|-70.69|75.83|350|G|1|G8III|3.62|22.871|15.346|||
+Delta2 Chamaeleontis|Delta2 Chamaeleontis|Cha|92.15|-48.08|351|B|0|B2.5IV|4.45|161.446|-80.540|||
+Eta Pavonis|Eta Pavonis|Pav|54.44|-88.49|352|K|1|K1III|3.61|266.433|-64.724|||
+Theta Mensae|Theta Mensae|Men|96.92|-37.41|352|B|0|B9.5V|5.45|104.144|-79.420|||
+Zeta Crateris|Zeta Crateris|Crt|101.86|-20.79|353|G|1|G8III|4.71|176.191|-18.351|||
+Pi Centauri|Pi Centauri|Cen|98.26|-35.63|358|B|0|B5Vn|3.90|170.252|-54.491|||
+Alkaphrah|Kappa Ursae Majoris|UMa|-13.40|103.55|358|A|0|A1Vn|3.57|135.906|47.157|||
+Rasalgethi|Alpha1 Herculis|Her|-60.74|-85.05|360|M|1|M5IIvar|2.78|258.662|14.390|||
+Epsilon Chamaeleontis|Epsilon Chamaeleontis|Cha|90.46|-52.67|362|B|0|B9Vn|4.88|179.907|-78.222|||
+Furud|Zeta Canis Majoris|CMa|88.36|56.25|362|B|0|B2.5V|3.02|95.078|-30.063|||
+Xi2 Sagittarii|Xi2 Sagittarii|Sgr|-26.48|-101.59|365|G|1|G8/K0II/III|3.52|284.433|-21.107|||
+Lambda Pegasi|Lambda Pegasi|Peg|-104.97|-1.36|365|G|1|G8II-III|3.97|341.633|23.566|||
+Zeta Ophiuchi|Zeta Ophiuchi|Oph|-11.49|-104.42|366|O|0|O9.5V|2.54|249.290|-10.567|||
+Alpha Antliae|Alpha Antliae|Ant|105.05|0.23|366|K|1|K4III|4.28|156.788|-31.068|||
+Tau Librae|Tau Librae|Lib|34.11|-99.43|367|B|0|B2.5V|3.66|234.664|-29.778|||
+Marsic|Kappa Herculis|Her|-54.20|-90.14|368|G|1|G8III|5.00|242.019|17.047|||
+Zeta Ursae Minoris|Zeta Ursae Minoris|UMi|-97.14|40.60|369|A|0|A3Vn|4.29|236.014|77.794|||
+Maasym|Lambda Herculis|Her|-79.49|-68.40|369|K|1|K3IIIvar|4.41|262.685|26.111|||
+Nu Fornacis|Nu Fornacis|For|74.42|74.71|371|B|0|B9.5p (Si)|4.68|31.123|-29.297|||
+Nu Puppis|Nu Puppis|Pup|100.29|32.71|371|B|0|B8III SB|3.17|99.440|-43.196|||
+Asterope|21 Tauri|Tau|-25.01|101.77|372|B|0|B8V|5.76|56.477|24.555|||
+Minchir|Sigma Hydrae|Hya|71.63|77.58|373|K|1|K2III|4.45|129.689|3.341|||
+Nahn|Xi Cancri|Cnc|46.07|95.05|373|K|1|K0III|5.16|137.340|22.045|||
+Nu Cygni|Nu Cygni|Cyg|-104.92|-13.05|374|A|0|A1Vn|3.94|314.293|41.167|||
+Theta Coronae Borealis|Theta Coronae Borealis|CrB|-81.24|-68.48|375|B|0|B6Vnn|4.14|233.232|31.359|||
+Pi Herculis|Pi Herculis|Her|-92.32|-51.89|377|K|1|K3IIvar|3.16|258.762|36.809|||
+Celaeno|16 Tauri|Tau|-26.69|102.26|377|B|0|B7IV|5.45|56.201|24.289||pleiades|In the Pleiades, Messier 45
+Alpha Microscopii|Alpha Microscopii|Mic|-18.20|-104.47|378|G|1|G8III|4.89|312.492|-33.780|||
+Rho Centauri|Rho Centauri|Cen|94.69|-47.80|379|B|0|B3V|3.97|182.913|-52.368|||
+Rastaban|Beta Draconis|Dra|-104.43|-19.21|380|G|1|G2II|2.79|262.608|52.301|||
+Merope|23 Tauri|Tau|-23.32|101.98|380|B|0|B6IV|4.14|56.582|23.948||pleiades|In the Pleiades, Messier 45
+Zeta Centauri|Zeta Centauri|Cen|76.39|-73.95|382|B|1|B2.5IV|2.55|208.885|-47.288|||
+Gudja|Kappa Serpentis|Ser|-53.32|-91.99|382|M|1|M1III|4.09|237.185|18.142|||
+Pleione|28 Tauri|Tau|-24.39|103.57|382|B|0|B7p|5.05|57.297|24.137||pleiades|In the Pleiades, Messier 45
+Atlas|27 Tauri|Tau|-22.77|104.17|382|B|0|B8III|3.62|57.291|24.053||pleiades|In the Pleiades, Messier 45
+Alsciaukat|31 Lyncis|Lyn|-4.84|106.24|382|K|1|K5III|4.25|125.709|43.188|||
+Beta Lupi|Beta Lupi|Lup|59.35|-88.29|383|B|1|B2III|2.68|224.633|-43.134|||
+Kappa Centauri|Kappa Centauri|Cen|57.92|-89.30|383|B|0|B2IV|3.13|224.790|-42.104|||
+Maia|20 Tauri|Tau|-27.28|103.87|383|B|0|B8III|3.87|56.457|24.368||pleiades|In the Pleiades, Messier 45
+Propus|Eta Geminorum|Gem|16.40|105.26|385|M|1|M3III|3.31|93.719|22.507|||
+Lambda Aquarii|Lambda Aquarii|Aqr|-94.26|-49.71|385|M|1|M2IIIvar|3.73|343.154|-7.580|||
+Zeta Capricorni|Zeta Capricorni|Cap|-48.36|-95.00|386|G|1|G4Ibp...|3.77|321.667|-22.411|||
+Atria|Alpha Trianguli Australis|TrA|66.55|-83.78|391|K|1|K2IIb-IIIa|1.91|252.166|-69.028|||
+Algenib|Gamma Pegasi|Peg|-100.97|35.62|392|B|1|B2IV|2.83|3.309|15.184|||
+Epsilon Trianguli|Epsilon Trianguli|Tri|-69.23|81.67|392|A|0|A2V|5.50|30.741|33.284|||
+Hadar|Beta Centauri|Cen|79.88|-71.34|392|B|1|B1III|0.61|210.956|-60.373|||
+Almach|Gamma1 Andromedae|And|-73.14|78.34|393|B|1|B8V|2.10|30.975|42.330|||
+Mago|HIP 24003|Cam|-65.82|84.62|393|K|1|K1III|6.43|77.403|69.639|||
+Tarazed|Gamma Aquilae|Aql|-80.66|-70.79|395|K|1|K3II|2.72|296.565|10.613|||
+Formosa|HIP 56508|Leo|82.19|69.46|399|G|1|G9III|6.45|173.766|20.442|||
+Alula Borealis|Nu Ursae Majoris|UMa|20.04|105.77|399|K|1|K3III SB|3.49|169.620|33.094|||
+RX J1856.5-3754|Magnificent Seven|CrA|2.63|-107.68|400|Q|0|QS|25.60|284.131|-37.903||milkyway|Nearest known neutron star, once proposed as a quark star
+Alcyone|Eta Tauri|Tau|-24.25|105.56|403|B|1|B7III|2.85|56.871|24.105||pleiades|In the Pleiades, Messier 45
+Acrab|Beta1 Scorpii|Sco|12.80|-107.26|404|B|1|B0.5V|2.56|241.359|-19.805|Acrab B:B||
+Electra|17 Tauri|Tau|-25.75|104.72|405|B|0|B6III|3.72|56.219|24.113||pleiades|In the Pleiades, Messier 45
+Beta Sextantis|Beta Sextantis|Sex|99.03|43.23|405|B|0|B6V|5.08|157.573|-0.637|||
+Adhara|Epsilon Canis Majoris|CMa|93.45|54.32|405|B|1|B2II|1.50|104.656|-28.972|||
+Epsilon Circini|Epsilon Circini|Cir|71.96|-80.90|408|K|1|K2.5III|4.85|229.412|-63.610|||
+Fumalsamakah|Beta Piscium|Psc|-106.25|-21.05|408|B|0|B6Ve|4.48|345.969|3.820|||
+Kamuy|HIP 79219|CrB|-75.68|-77.55|409|K|1|K0III|6.57|242.516|26.743|||
+Taygeta|19 Tauri|Tau|-26.48|106.27|409|B|0|B6V|4.30|56.302|24.467||pleiades|In the Pleiades, Messier 45
+Segin|Epsilon Cassiopeiae|Cas|-83.37|69.57|412|B|0|B2pvar|3.35|28.599|63.670|||
+Sigma Centauri|Sigma Centauri|Cen|94.87|-52.81|412|B|0|B3V|3.91|187.010|-50.231|||
+Mu1 Crux|Mu1 Crux|Cru|90.85|-59.82|414|B|0|B2IV-V|4.03|193.649|-57.178|||
+Delta Centauri|Delta Centauri|Cen|97.87|-47.11|415|B|1|B2IVne|2.58|182.090|-50.722|||
+Beta Pyxidis|Beta Pyxidis|Pyx|105.76|25.91|416|G|1|G5II/III|3.97|130.026|-35.308|||
+Gamma Chamaeleontis|Gamma Chamaeleontis|Cha|97.66|-48.85|418|M|1|M0III|4.11|158.867|-78.608|||
+Epsilon Telescopii|Epsilon Telescopii|Tel|23.61|-106.45|418|G|1|G5III|4.52|272.807|-45.954|||
+Lambda Centauri|Lambda Centauri|Cen|99.35|-45.22|420|B|0|B9II:|3.11|173.945|-63.020|||
+Gamma Lupi|Gamma Lupi|Lup|49.26|-97.49|421|B|1|B2IV|2.80|233.785|-41.167|||
+Sham|Alpha Sagittae|Sge|-89.04|-63.43|425|G|1|G0II|4.39|295.024|18.014|||
+Epsilon Centauri|Epsilon Centauri|Cen|83.80|-70.80|427|B|1|B1III|2.29|204.972|-53.466|||
+Upsilon1 Centauri|Upsilon1 Centauri|Cen|77.18|-77.96|427|B|0|B2IV-V|3.87|209.670|-44.804|||
+Polaris|Alpha Ursae Minoris|UMi|-92.01|60.39|433|F|1|F7:Ib-IIv SB|1.97|37.946|89.264|||
+Albireo|Beta1 Cygni|Cyg|-97.38|-51.54|434|K|1|K3II+...|3.05|292.680|27.960|Albireo B:B||
+Delta Antliae|Delta Antliae|Ant|110.18|-0.12|434|B|0|B9/B9.5V|5.57|157.397|-30.607|||
+Theta Ophiuchi|Theta Ophiuchi|Oph|-0.89|-110.29|436|B|0|B2IV|3.27|260.502|-25.000|||
+Nu Centauri|Nu Centauri|Cen|78.81|-77.22|437|B|0|B2IV|3.41|207.376|-41.688|||
+Beta Sagittae|Beta Sagittae|Sge|-89.63|-65.08|440|G|1|G8II|4.39|295.262|17.476|||
+Eta Lupi|Eta Lupi|Lup|40.08|-103.19|442|B|0|B2.5IV|3.42|240.031|-38.397|||
+Muliphein|Gamma Canis Majoris|CMa|82.59|73.71|442|B|0|B8II|4.11|105.940|-15.633|||
+Pi Lupi|Pi Lupi|Lup|63.02|-91.11|443|B|0|B5|3.91|226.280|-47.051|||
+Eta2 Pictoris|Eta2 Pictoris|Pic|107.61|26.49|444|M|1|M2IIIvar|5.05|76.242|-49.578|||
+Tianguan|Zeta Tauri|Tau|10.99|110.36|445|B|1|B4IIIp|2.97|84.411|21.143|||
+Alpha Apodis|Alpha Apodis|Aps|86.90|-69.10|447|K|1|K5III|3.83|221.966|-79.045|||
+Gamma Circini|Gamma Circini|Cir|69.56|-86.44|449|B|0|B5III + F8|4.48|230.844|-59.321|||
+Eta Sculptoris|Eta Sculptoris|Scl|33.74|-106.12|452|M|1|M2/M3III|4.86|6.982|-33.007|||
+Chi Carinae|Chi Carinae|Car|111.38|6.47|455|B|0|B3IVp|3.46|119.195|-52.982|||
+Iota Herculis|Iota Herculis|Her|-106.30|-33.88|455|B|0|B3V SB|3.82|264.866|46.006|||
+Xihe|HIP 91852|Lyr|-101.72|-45.84|455|G|1|G8|6.04|280.900|36.557|||
+Theta Carinae|Theta Carinae|Car|105.14|-37.43|456|B|1|B0Vp|2.74|160.739|-64.394|||
+Piautos|Lambda Cancri|Cnc|36.99|105.43|457|B|0|B9.5V|5.92|125.134|24.022|||
+Alpha Lupi|Alpha Lupi|Lup|69.69|-88.18|465|B|1|B1.5III|2.30|220.482|-47.388|||
+4 Aquilae|4 Aquilae|Aql|-62.79|-93.04|465|B|0|B9V|5.02|281.208|2.060|||
+Gamma Reticuli|Gamma Reticuli|Ret|112.11|-9.42|469|M|1|M4III|4.48|60.224|-62.159|||
+Omega1 Scorpii|Omega1 Scorpii|Sco|14.21|-111.73|471|B|0|B1V|3.93|241.702|-20.669|||
+Iklil|Rho Scorpii|Sco|29.87|-108.64|472|B|0|B2IV/V|3.87|239.221|-29.214|||
+Eta Columbae|Eta Columbae|Col|105.51|39.54|472|K|1|K0III|3.96|89.787|-42.815|||
+Paikauhale|Tau Scorpii|Sco|16.32|-111.46|474|B|1|B0V|2.82|248.971|-28.216|||
+Pipirima|Mu2 Scorpii|Sco|26.90|-109.51|474|B|0|B2IV|3.56|253.084|-38.018|||
+Jabbah|Nu Scorpii|Sco|10.60|-112.31|474|B|0|B2IV|4.00|242.999|-19.461|||
+Beta Coronae Austrini|Beta Coronae Austrini|CrA|3.66|-112.74|474|K|1|K0II/IIICN.|4.10|287.507|-39.341|||
+Kappa Scorpii|Kappa Scorpii|Sco|17.89|-112.11|483|B|1|B1.5III|2.39|265.622|-39.030|||
+Lambda Tauri|Lambda Tauri|Tau|-3.22|113.38|484|B|0|B3V + A|3.41|60.170|12.490|||
+Omega Fornacis|Omega Fornacis|For|75.45|84.69|484|B|0|B9V|4.96|38.461|-28.232|||
+Zeta Arae|Zeta Arae|Ara|51.90|-101.00|486|K|1|K5III|3.12|254.655|-55.990|||
+Pherkad|Gamma Ursae Minoris|UMi|-107.75|35.98|487|A|1|A3II-III|3.00|230.182|71.834|||
+Epsilon Piscis Austrini|Epsilon Piscis Austrini|PsA|-48.88|-102.54|487|B|0|B8V|4.18|340.164|-27.044|||
+Kappa Draconis|Kappa Draconis|Dra|-92.99|65.64|490|B|0|B6IIIp|3.85|188.371|69.788|||
+Dschubba|Delta Scorpii|Sco|19.64|-112.17|491|B|1|B0.2IV|2.29|240.083|-22.622|||
+Theta Doradus|Theta Doradus|Dor|112.86|-15.14|491|K|1|K2III|4.81|78.439|-67.185|||
+Mirzam|Beta Canis Majoris|CMa|82.06|79.08|493|B|1|B1II/III|1.98|95.675|-17.956|||
+Hassaleh|Iota Aurigae|Aur|-18.64|112.47|493|K|1|K3IIvar|2.69|74.248|33.166|||
+Omicron Velorum|Omicron Velorum|Vel|114.00|-0.50|493|B|0|B3IV|3.60|130.073|-52.922|||
+Tau Orionis|Tau Orionis|Ori|54.03|100.44|494|B|0|B5III|3.59|79.402|-6.844|||
+Betelgeuse|Alpha Orionis|Ori|38.69|107.53|498|M|1|M2Ib|0.45|88.793|7.407|||
+Gamma Monocerotis|Gamma Monocerotis|Mon|64.57|94.29|498|K|1|K3III|3.99|93.714|-6.275|||
+Xamidimura|Mu1 Scorpii|Sco|27.48|-111.16|501|B|1|B1.5IV + B|3.00|252.968|-38.047|||
+Theta Pyxidis|Theta Pyxidis|Pyx|110.55|30.02|503|M|1|M0III|4.71|140.373|-25.965|||
+Mu Centauri|Mu Centauri|Cen|82.21|-80.05|506|B|0|B2IV-Ve|3.47|207.404|-42.474|||
+Mirfak|Alpha Persei|Per|-63.24|95.80|506|F|1|F5Ib|1.79|51.081|49.861|||
+Albaldah|Pi Sagittarii|Sgr|-31.47|-110.58|510|F|1|F2II/III|2.88|287.441|-21.024|||
+Messier 40|WN 4|UMa|-87.70|74.39|510|A|0|A0V|8.00|185.600|58.083||milkyway|Two stars that Charles Messier took for a nebula
+PSR J0437-4715|Pictor pulsar|Cae|110.20|32.85|510|P|0|PSR|20.80|69.321|-47.257||dark|Nearest bright millisecond pulsar, 174 turns a second
+Epsilon Lupi|Epsilon Lupi|Lup|58.90|-98.91|512|B|1|B2IV-V|3.37|230.670|-44.690|||
+Delta Persei|Delta Persei|Per|-57.18|100.18|516|B|1|B5III SB|3.01|55.731|47.788|||
+Mu Eridani|Mu Eridani|Eri|40.57|108.34|522|B|0|B5IV|4.01|71.376|-3.255|||
+Sadalmelik|Alpha Aquarii|Aqr|-100.20|-58.02|524|G|1|G2Ib|2.95|331.446|-0.320|||
+Phi Centauri|Phi Centauri|Cen|80.53|-83.32|525|B|0|B2IV|3.83|209.568|-42.101|||
+Delta Reticuli|Delta Reticuli|Ret|115.64|-8.12|526|M|1|M2III|4.56|59.686|-61.400|||
+Epsilon Normae|Epsilon Normae|Nor|47.25|-106.13|530|B|0|B4V|4.46|246.796|-47.555|||
+Alruba|HIP 86782|Dra|-115.03|-17.22|533|A|0|A2V|5.75|265.997|53.802|||
+Sadalsuud|Beta Aquarii|Aqr|-86.65|-77.96|537|G|1|G0Ib|2.90|322.890|-5.571|||
+Suhail|Lambda Velorum|Vel|116.67|8.29|545|K|1|K4Ib-II|2.23|136.999|-43.433|||
+Cih|Gamma Cassiopeiae|Cas|-97.65|64.82|549|B|1|B0IV:evar|2.15|14.177|60.717|||
+Antares|Alpha Scorpii|Sco|16.44|-115.89|554|M|1|M1Ib + B2.5V|1.06|247.352|-26.432|||
+Nu Persei|Nu Persei|Per|-51.87|105.56|557|F|0|F5IIvar|3.77|56.298|42.579|||
+Theta Coronae Austrini|Theta Coronae Austrini|CrA|14.94|-116.80|558|G|1|G5III|4.62|278.376|-42.313|||
+Kappa Pyxidis|Kappa Pyxidis|Pyx|112.46|35.15|560|K|1|K4/K5III|4.62|137.012|-25.859|||
+Epsilon Volantis|Epsilon Volantis|Vol|115.51|-23.76|562|B|0|B6IV|4.35|121.983|-68.617|||
+Shaula|Lambda Scorpii|Sco|16.75|-117.58|571|B|1|B1.5IV+...|1.62|263.402|-37.104|||
+Markeb|Kappa Velorum|Vel|117.83|-12.14|572|B|1|B2IV|2.47|140.528|-55.011|||
+Lesath|Upsilon Scorpii|Sco|18.45|-117.18|576|B|1|B2IV|2.70|262.691|-37.296|||
+Praesepe|Messier 44|Cnc|50.89|107.11|577|B|0|B8V|3.10|130.025|19.983||cluster|Open cluster
+Fang|Pi Scorpii|Sco|26.37|-116.19|586|B|1|B1V + B2V|2.89|239.713|-26.114|||
+1 Arietis|1 Arietis|Ari|-75.96|91.78|586|K|1|K1III+...|5.83|27.536|22.275|||
+Meleph|Epsilon Cancri|Cnc|52.64|107.07|587|A|0|Am|6.29|130.113|19.545|||
+Fulu|Zeta Cassiopeiae|Cas|-102.69|61.16|593|B|1|B2IV|3.69|9.243|53.897|||
+Delta Sagittae|Delta Sagittae|Sge|-98.86|-67.27|594|M|1|M2II + B6|3.68|296.847|18.534|||
+Avior|Epsilon Carinae|Car|119.79|-8.98|605|K|1|K3III+B2V|1.86|125.629|-59.509|||
+Delta Trianguli Australis|Delta Trianguli Australis|TrA|71.76|-96.48|607|G|1|G5II|3.86|243.859|-63.686|||
+30 Cygni|30 Cygni|Cyg|-119.43|-15.28|611|A|0|A5IIIn|4.80|303.325|46.816|||
+Beta Indi|Beta Indi|Ind|44.82|-111.81|612|K|1|K0III|3.67|313.702|-58.454|||
+Lambda Telescopii|Lambda Telescopii|Tel|34.06|-115.55|612|A|0|A0V|4.85|284.616|-52.939|||
+Felis|HIP 48615|Hya|116.59|30.72|614|K|1|K5III|4.94|148.718|-19.009|||
+61 Serpentis|61 Serpentis|Ser|-59.94|-104.62|614|A|0|A4III|5.93|277.987|-1.003|||
+Sulafat|Gamma Lyrae|Lyr|-107.99|-54.27|620|B|1|B9III|3.25|284.736|32.690|||
+15 Trianguli|15 Trianguli|Tri|-67.66|100.84|632|M|1|M3III|5.38|38.945|34.688|||
+Epsilon Persei|Epsilon Persei|Per|-46.87|112.34|638|B|1|B0.5V|2.90|59.463|40.010|||
+Beta Arae|Beta Arae|Ara|50.88|-110.97|646|K|1|K3Ib-II|2.84|261.325|-55.530|||
+Saiph|Kappa Orionis|Ori|69.21|100.64|647|B|1|B0.5Iavar|2.07|86.939|-9.670|||
+Helix Nebula|NGC 7293|Aqr|-72.22|-98.67|650|D|0|DA|7.60|337.399|-20.811||helix|Planetary nebula, the Eye of God
+Kappa Canis Majoris|Kappa Canis Majoris|CMa|108.68|56.92|659|B|1|B1.5IVne|3.50|102.460|-32.508|||
+Upsilon Coronae Borealis|Upsilon Coronae Borealis|CrB|-91.57|-82.20|667|A|0|A3V|5.80|244.187|29.150|||
+Eta Mensae|Eta Mensae|Men|117.66|-36.23|668|K|1|K6III|5.47|73.796|-74.937|||
+Nu Eridani|Nu Eridani|Eri|40.82|116.47|675|B|1|B2III SB|3.93|69.080|-3.352|||
+Beta Monocerotis|Beta Monocerotis|Mon|73.73|99.05|677|B|1|B3Ve|3.76|97.204|-7.033|||
+Alfirk|Beta Cephei|Cep|-118.10|37.32|685|B|1|B2IIIv SB|3.23|322.165|70.561|||
+Omicron Andromedae|Omicron Andromedae|And|-121.12|26.20|687|B|1|B6pv SB|3.62|345.480|42.326|||
+Enif|Epsilon Pegasi|Peg|-112.94|-51.30|690|K|1|K2Ibvar|2.38|326.046|9.875|||
+Mintaka|Delta Orionis|Ori|50.22|113.56|692|O|0|O9.5II|2.25|83.002|-0.299|||
+46 Leonis|46 Leonis|Leo|91.85|83.65|694|M|1|M2III|5.43|158.049|14.137|||
+Alniyat|Sigma Scorpii|Sco|18.78|-122.94|697|B|1|B1III|2.90|245.297|-25.593|||
+Delta Caeli|Delta Caeli|Cae|117.44|41.88|704|B|0|B2IV-V|5.07|67.709|-44.954|||
+Epsilon Antliae|Epsilon Antliae|Ant|124.12|14.39|711|K|1|K3III|4.51|142.311|-35.951|||
+Phi Persei|Phi Persei|Per|-94.08|82.72|718|B|1|B2Vpe|4.01|25.915|50.689|||
+Elkurud|Theta Columbae|Col|112.66|55.10|722|B|0|B8:IV|5.00|91.882|-37.253|||
+Alnitak|Zeta Orionis|Ori|56.13|112.82|736|O|0|O9.5Ib SB|1.74|85.190|-1.943|||
+Delta Volantis|Delta Volantis|Vol|124.50|-19.91|738|F|1|F6II|3.97|109.208|-67.957|||
+Tianyi|7 Draconis|Dra|-105.21|69.72|741|K|1|K5III|5.43|191.893|66.790|||
+61 Herculis|61 Herculis|Her|-107.88|-66.17|750|M|1|M4III|6.19|255.876|35.414|||
+Zeta Persei|Zeta Persei|Per|-38.52|120.63|752|B|1|B1Ib|2.84|58.533|31.884|||
+Theta Herculis|Theta Herculis|Her|-113.14|-57.01|753|K|1|K1IIvar|3.86|269.063|37.251|||
+Mu Ophiuchi|Mu Ophiuchi|Oph|-37.06|-121.23|755|B|0|B8II-IIIMNp|4.58|264.461|-8.119|||
+Delta1 Apodis|Delta1 Apodis|Aps|93.79|-85.69|762|M|1|M5III|4.68|245.087|-78.696|||
+Aspidiske|Iota Carinae|Car|125.80|-18.71|766|A|1|A8Ib|2.21|139.273|-59.275|||
+47 Librae|47 Librae|Lib|18.51|-126.05|771|B|0|B2/B3V|5.95|238.752|-19.383|||
+Alpha Sculptoris|Alpha Sculptoris|Scl|127.54|4.35|777|B|1|B7IIIp|4.30|14.651|-29.357|||
+Saclateni|Zeta Aurigae|Aur|-33.08|123.62|786|K|1|K4II comp|3.69|75.620|41.076|||
+Beta Mensae|Beta Mensae|Men|125.09|-28.36|794|G|1|G8III|5.30|75.679|-71.314|||
+Pi Puppis|Pi Puppis|Pup|120.23|46.13|807|K|1|K3Ib|2.71|109.286|-37.097|||
+Theta Arae|Theta Arae|Ara|37.00|-123.58|813|B|1|B2Ib|3.65|271.658|-50.091|||
+Geminga|PSR J0633+1746|Gem|33.62|124.60|815|P|0|PSR|25.50|98.491|17.816||milkyway|Gamma-ray pulsar, turns 4.2 times a second
+83 Virginis|83 Virginis|Vir|81.36|-100.59|824|G|1|G1IV/V|5.55|206.124|-16.179|||
+Zeta Cephei|Zeta Cephei|Cep|-126.47|29.34|836|K|1|K1Ibv SB|3.39|332.714|58.201|||
+Xi Cygni|Xi Cygni|Cyg|-129.74|-9.23|843|K|1|K5Ibv SB|3.72|316.233|43.928|||
+Mebsuta|Epsilon Geminorum|Gem|21.56|128.34|845|A|1|A3mA6-A9|3.06|100.983|25.131|||
+Delta Fornacis|Delta Fornacis|For|101.03|82.16|847|B|0|B5III|4.99|55.562|-31.938|||
+Rigel|Beta Orionis|Ori|63.88|114.11|863|B|1|B8Ia|0.18|78.634|-8.202|||
+10 Cassiopeiae|10 Cassiopeiae|Cas|-115.54|61.59|867|B|0|B9III|5.57|1.611|64.196|||
+Beta Camelopardalis|Beta Camelopardalis|Cam|-66.40|113.03|872|G|1|G0Ib|4.03|75.855|60.442|||
+Alpha Pyxidis|Alpha Pyxidis|Pyx|126.85|34.01|879|B|1|B1.5III|3.68|130.898|-33.186|||
+Miram|Eta Persei|Per|-85.91|99.34|879|K|1|K3Ib comp SB|3.77|42.674|55.895|||
+Delta Lupi|Delta Lupi|Lup|63.10|-115.36|884|B|1|B1.5IV|3.22|230.343|-40.648|||
+68 Ursae Majoris|68 Ursae Majoris|UMa|-95.45|90.56|886|K|1|K5III|6.34|182.937|57.054|||
+Omega Canis Majoris|Omega Canis Majoris|CMa|113.97|67.38|911|B|1|B2IV/Ve|4.01|108.703|-26.773|||
+Beta Scuti|Beta Scuti|Sct|-62.69|-116.81|916|G|1|G5II...|4.22|281.794|-4.748|||
+29 Sagittarii|29 Sagittarii|Sgr|-33.35|-128.92|935|K|1|K2III|5.22|282.417|-20.325|||
+Vela Pulsar|PSR J0835-4510|Vel|132.51|14.86|940|P|0|PSR|23.60|128.862|-45.222||veil|Pulsar in the Vela remnant, 11 turns a second
+72 Leonis|72 Leonis|Leo|82.64|105.42|959|M|1|M3III|4.56|168.801|23.096|||
+Sheliak|Beta Lyrae|Lyr|-119.63|-60.46|962|A|1|A8:V comp SB|3.52|282.520|33.363|||
+Eta Orionis|Eta Orionis|Ori|56.55|122.02|977|B|1|B1V + B2|3.35|81.119|-2.397|||
+Ptolemy's Cluster|Messier 7|Sco|9.75|-134.24|980|B|0|B8V|3.30|268.475|-34.817||cluster|Open cluster
+14 Persei|14 Persei|Per|-80.46|107.99|982|G|1|G0Ib|5.43|41.021|44.297|||
+CP 1919|PSR B1919+21|Vul|-111.82|-75.99|1000|P|0|PSR|25.00|290.449|21.904||milkyway|First pulsar, found by Jocelyn Bell Burnell in 1967
+Beta Doradus|Beta Doradus|Dor|135.33|-4.10|1007|F|1|F6Ia|3.76|83.406|-62.490|||
+Messier 39|NGC 7092|Cyg|-135.37|5.80|1010|B|0|B8V|4.60|323.050|48.433||cluster|Open cluster
+15 Aquarii|15 Aquarii|Aqr|-99.35|-92.40|1016|B|0|B5V|5.83|319.546|-4.519|||
+63 Cygni|63 Cygni|Cyg|-136.12|-2.65|1032|K|1|K4II|4.56|316.650|47.648|||
+La Superba|HIP 62223|CVn|-109.82|81.11|1045|M|1|C7Iab|5.42|191.283|45.440|||
+Pi4 Orionis|Pi4 Orionis|Ori|30.50|133.28|1052|B|1|B2III SB|3.68|72.802|5.605|||
+32 Cygni|32 Cygni|Cyg|-136.08|-15.10|1059|K|1|K3Ib-II comp|3.96|303.868|47.714|||
+Sigma Orionis|Sigma Orionis|Ori|61.94|122.54|1073|O|0|O9.5V...|3.77|84.687|-2.600|||
+Naos|Zeta Puppis|Pup|133.50|33.35|1084|O|0|O5IAf|2.21|120.896|-40.003|||
+Tau1 Lupi|Tau1 Lupi|Lup|88.73|-105.44|1091|B|1|B2IV|4.56|216.534|-45.221|||
+Meissa|Lambda Orionis|Ori|35.84|133.27|1098|O|0|O...|3.39|83.784|9.934|||
+Gamma Arae|Gamma Arae|Ara|59.27|-125.08|1113|B|1|B1Ib|3.31|261.349|-56.378|||
+Gamma2 Velorum|Gamma2 Velorum|Vel|137.42|17.35|1117|W|0|WC8 + O9I|1.75|122.383|-47.337|||
+Nganurganity|Sigma Canis Majoris|CMa|119.03|71.04|1121|K|1|K4III|3.49|105.430|-27.935|||
+Atik|Omicron Persei|Per|-46.58|130.56|1121|B|1|B1III|3.84|56.080|32.288|||
+Sigma Capricorni|Sigma Capricorni|Cap|-57.44|-126.16|1121|K|1|K2III|5.28|304.848|-19.119|||
+Ainalrami|Nu1 Sagittarii|Sgr|-30.60|-135.30|1125|K|1|K1II|4.86|283.542|-22.745|||
+14 Lacertae|14 Lacertae|Lac|-136.90|24.24|1136|B|0|B3IV:var|5.91|342.591|41.953|||
+40 Geminorum|40 Geminorum|Gem|25.15|138.26|1195|B|0|B8III|6.40|104.866|25.914|||
+Azmidi|Xi Puppis|Pup|123.55|67.21|1199|G|1|G6Ia|3.34|117.324|-24.860|||
+15 Canis Majoris|15 Canis Majoris|CMa|110.11|88.21|1217|B|1|B1Ib|4.82|103.387|-20.224|||
+67 Ophiuchi|67 Ophiuchi|Oph|-70.12|-122.82|1231|B|1|B5Ib|3.93|270.161|2.932|||
+22 Andromedae|22 Andromedae|And|-127.62|60.94|1231|F|1|F2II|5.01|2.580|46.072|||
+Menkib|Xi Persei|Per|-47.62|133.53|1245|O|0|O7.5Iab:|3.98|59.741|35.791|||
+Eta Leonis|Eta Leonis|Leo|90.60|109.79|1269|A|1|A0Ib|3.48|151.833|16.763|||
+1 Persei|1 Persei|Per|-106.93|94.85|1294|B|0|B1.5V|5.53|27.997|55.147|||
+Delta Pictoris|Delta Pictoris|Pic|142.08|16.68|1299|B|1|B0.5IV|4.72|92.575|-54.969|||
+70 Aquilae|70 Aquilae|Aql|-97.95|-104.26|1299|K|1|K5II|4.91|309.182|-2.550|||
+NGC 3532|Wishing Well Cluster|Car|135.21|-48.15|1320|A|0|A0V|3.00|166.505|-58.716||cluster|Open cluster
+Pi5 Orionis|Pi5 Orionis|Ori|40.43|138.17|1342|B|1|B2III SB|3.71|73.563|2.441|||
+Orion Nebula|Messier 42|Ori|70.54|125.62|1344|O|0|O6V|4.00|83.800|-5.388||orion|Nearest large stellar nursery
+Messier 43|NGC 1982|Ori|69.01|126.47|1344|O|0|O7V|9.00|83.900|-5.267||orion|Part of the Orion Nebula
+Messier 78|NGC 2068|Ori|61.73|130.32|1350|B|0|B2V|8.00|86.675|0.050||pleiades|Reflection nebula
+Dumbbell Nebula|Messier 27|Vul|-126.11|-70.39|1360|D|0|DO|8.10|299.900|22.717||dumbbell|Planetary nebula
+Horsehead Nebula|Barnard 33|Ori|65.60|129.03|1375|O|0|O9V|6.80|85.221|-2.465||horsehead|Dark nebula in front of IC 434
+Mekbuda|Zeta Geminorum|Gem|39.21|139.43|1376|G|1|G3Ibv SB|4.01|106.027|20.570|||
+Eta Aquilae|Eta Aquilae|Aql|-94.94|-109.47|1382|F|1|F6Ibv SB|3.87|298.118|1.006|||
+Aladfar|Eta Lyrae|Lyr|-136.81|-48.13|1388|B|1|B2.5IV|4.43|288.440|39.146|||
+Sigma Cassiopeiae|8 Cassiopeiae|Cas|-131.03|62.78|1400|B|0|B1V|4.90|359.844|55.729|||
+Deneb|Alpha Cygni|Cyg|-144.82|-14.49|1412|A|1|A2Ia|1.25|310.358|45.280|||
+19 Vulpeculae|19 Vulpeculae|Vul|-132.73|-59.71|1412|K|1|K3II-III|5.51|302.950|26.809|||
+59 Cygni|59 Cygni|Cyg|-145.59|-5.01|1418|B|1|B1ne|4.74|314.956|47.521|||
+Upsilon Carinae|Upsilon Carinae|Car|141.07|-37.90|1437|A|1|A9|2.92|146.776|-65.072|||
+Messier 34|NGC 1039|Per|-87.38|118.66|1500|B|0|B8V|5.20|40.500|42.783||cluster|Open cluster
+California Nebula|NGC 1499|Per|-48.95|138.99|1500|O|0|O7V|6.00|60.865|36.462||orion|Emission nebula lit by Xi Persei
+Theta Circini|Theta Circini|Cir|101.18|-107.41|1510|B|1|B4Vnp|5.08|224.183|-62.781|||
+120 Tauri|120 Tauri|Tau|19.09|147.17|1553|B|1|B2IV-Ve|5.67|83.382|18.540|||
+Gaia BH1|Dormant black hole|Oph|-57.08|-137.13|1560|X|0|BH|13.80|262.156|-0.600||dark|Nearest known black hole, 9.6 solar masses, with a Sun-like companion
+Messier 6|Butterfly Cluster|Sco|8.84|-148.85|1590|B|0|B4V|4.20|265.119|-32.249||cluster|Open cluster
+Phi Velorum|Phi Velorum|Vel|147.15|-24.22|1591|B|1|B5Ib|3.52|149.216|-54.568|||
+Messier 47|NGC 2422|Pup|115.98|94.01|1600|B|0|B8V|4.40|114.150|-14.500||cluster|Open cluster
+Wezen|Delta Canis Majoris|CMa|127.29|78.26|1607|F|1|F8Ia|1.83|107.098|-26.393|||
+31 Pegasi|31 Pegasi|Peg|-144.80|-38.08|1623|B|1|B2IV-V|4.82|335.379|12.205|||
+33 Sagittarii|33 Sagittarii|Sgr|-36.29|-145.56|1639|G|1|G8/K0II|5.68|283.500|-21.360|||
+5 Lacertae|5 Lacertae|Lac|-148.04|25.21|1647|M|1|M0II|4.34|337.383|47.707|||
+Kappa Aquilae|Kappa Aquilae|Aql|-79.39|-128.19|1681|B|1|B0.5III|4.93|294.223|-7.027|||
+Azelfafage|Pi1 Cygni|Cyg|-150.87|14.48|1726|B|1|B3IV|4.69|325.524|51.190|||
+53 Cassiopeiae|53 Cassiopeiae|Cas|-115.49|98.89|1754|B|1|B8Ib|5.59|30.751|64.390|||
+Sadr|Gamma Cygni|Cyg|-150.10|-31.50|1832|F|1|F8Ib|2.23|305.557|40.257|||
+29 Canis Majoris|29 Canis Majoris|CMa|130.83|82.31|1907|O|0|O7f|4.88|109.668|-24.559|||
+22 Vulpeculae|22 Vulpeculae|Vul|-138.45|-69.12|1919|G|1|G2Ib SB|5.18|303.876|23.509|||
+Gaia BH3|Dormant black hole|Aql|-119.67|-98.29|1926|X|0|BH|11.20|294.750|13.748||milkyway|Black hole of 33 solar masses, the heaviest of its kind in the Milky Way
+Iota1 Scorpii|Iota1 Scorpii|Sco|25.28|-152.84|1930|F|1|F3Ia|2.99|266.896|-40.127|||
+Alnilam|Epsilon Orionis|Ori|66.30|140.81|1977|B|1|B0Ia|1.69|84.053|-1.202|||
+Aludra|Eta Canis Majoris|CMa|138.36|71.67|1989|B|1|B5Ia|2.45|111.024|-29.303|||
+Messier 25|IC 4725|Sgr|-36.58|-151.64|2000|B|0|B8V|4.60|277.900|-19.250||cluster|Open cluster
+Owl Nebula|Messier 97|UMa|-81.76|133.37|2030|D|0|DO|11.20|168.700|55.017||helix|Planetary nebula
+25 Geminorum|25 Geminorum|Gem|17.69|155.94|2064|G|1|G5Ib|6.45|100.337|28.197|||
+3 Ceti|3 Ceti|Cet|-157.12|-8.04|2091|K|1|K3Ibvar|4.99|1.125|-10.510|||
+Marsic B|Kappa Herculis|Her|-81.19|-134.98|2104|K|1|K1III|6.25|242.021|17.054|||
+Almaaz|Epsilon Aurigae|Aur|-46.72|150.83|2132|F|1|F0Ia|3.03|75.492|43.823|||
+Messier 23|NGC 6494|Sgr|-27.19|-155.81|2150|B|0|B9V|6.90|269.301|-18.997||cluster|Open cluster
+Arneb|Alpha Leporis|Lep|104.27|120.17|2219|F|1|F0Ib|2.58|83.183|-17.822|||
+Messier 41|NGC 2287|CMa|124.66|100.59|2300|B|0|B8V|4.50|101.750|-20.733||cluster|Open cluster
+Lich|PSR B1257+12|Vir|120.34|-105.72|2300|P|0|PSR|26.00|195.014|12.668||dark|Millisecond pulsar with the first planets found outside the Solar System
+Hatysa|Iota Orionis|Ori|79.12|139.72|2330|O|0|O9III|2.75|83.858|-5.910|||
+Cone Nebula|NGC 2264|Mon|62.58|148.15|2350|O|0|O7V|3.90|100.229|9.929||pillars|Dark cone beside the Christmas Tree Cluster
+Elephant's Trunk Nebula|IC 1396|Cep|-159.34|26.09|2400|O|0|O6V|3.50|324.801|57.467||pillars|Dark globule in an emission nebula
+Veil Nebula|NGC 6960|Cyg|-155.21|-44.50|2400|B|0|B9V|7.00|312.795|30.659||veil|Supernova remnant, part of the Cygnus Loop
+Double Pulsar|PSR J0737-3039|Pup|146.57|67.73|2400|P|0|PSR|26.00|114.448|-30.628||milkyway|Two pulsars that circle each other in 2.4 hours
+Messier 48|NGC 2548|Hya|120.76|109.01|2500|B|0|B8V|5.80|123.450|-5.800||cluster|Open cluster
+Little Dumbbell Nebula|Messier 76|Per|-122.88|106.62|2500|D|0|DO|11.50|25.600|51.567||dumbbell|Planetary nebula
+Ring Nebula|Messier 57|Lyr|-145.92|-73.79|2570|D|0|DO|9.00|283.400|33.033||ring|Planetary nebula
+North America Nebula|NGC 7000|Cyg|-163.07|-14.84|2590|O|0|O5V|4.00|313.546|44.111||orion|Emission nebula
+Messier 67|NGC 2682|Cnc|95.98|134.21|2700|B|0|B8V|6.90|132.600|11.817||cluster|Open cluster
+Omicron2 Canis Majoris|Omicron2 Canis Majoris|CMa|136.65|93.72|2764|B|1|B3Ia|3.02|105.756|-23.833|||
+Messier 35|NGC 2168|Gem|19.09|164.98|2800|B|0|B3V|5.30|92.238|24.330||cluster|Open cluster
+Messier 50|NGC 2323|Mon|111.15|124.82|2900|B|0|B8V|5.90|105.800|-8.333||cluster|Open cluster
+NGC 3114|Open cluster|Car|163.64|-38.68|3000|B|0|B8V|4.20|150.647|-60.069||cluster|Open cluster
+NGC 3496|Open cluster|Car|160.34|-56.78|3200|B|0|B9V|8.20|164.883|-60.320||cluster|Open cluster
+Cat's Eye Nebula|NGC 6543|Dra|-169.92|19.36|3300|D|0|DO|8.10|269.524|66.660||catseye|Planetary nebula with eleven or more shells
+Messier 93|NGC 2447|Pup|148.81|85.71|3380|B|0|B8V|6.20|116.150|-23.867||cluster|Open cluster
+Rho Cassiopeiae|7 Cassiopeiae|Cas|-155.42|73.47|3400|G|0|G2Ia|4.50|358.585|57.523|||
+Butterfly Nebula|NGC 6302|Sco|31.33|-169.03|3400|D|0|DO|7.10|258.384|-37.085||butterfly|Bipolar planetary nebula around one of the hottest stars
+A0620-00|V616 Monocerotis|Mon|86.11|149.39|3460|X|0|BH|11.50|95.687|-0.349||milkyway|Black hole of 6.6 solar masses that feeds on an orange star
+Messier 38|NGC 1912|Aur|-23.23|171.04|3480|B|0|B8V|6.40|82.175|35.833||cluster|Open cluster
+Messier 29|NGC 6913|Cyg|-170.22|-39.61|3740|B|0|B0V|7.10|305.977|38.508||cluster|Open cluster
+Gaia BH2|Dormant black hole|Cen|133.46|-113.58|3800|X|0|BH|12.30|207.553|-59.217||milkyway|Black hole of 8.9 solar masses with a red giant
+Webb's Cross|Messier 21|Sgr|-23.62|-174.67|3930|B|0|B0V|6.50|271.109|-22.492||cluster|Open cluster
+Lagoon Nebula|Messier 8|Sgr|-18.56|-176.55|4100|O|0|O4V|6.00|270.959|-24.366||lagoon|Emission nebula
+Trifid Nebula|Messier 20|Sgr|-21.70|-176.20|4100|O|0|O7V|8.50|270.650|-23.033||trifid|Emission nebula
+Messier 36|NGC 1960|Aur|-17.12|178.41|4340|B|0|B8V|6.00|84.025|34.133||cluster|Open cluster
+Messier 37|NGC 2099|Aur|-7.55|180.16|4500|B|0|B9V|6.20|88.063|32.588||cluster|Open cluster
+Messier 52|NGC 7654|Cas|-166.84|70.13|4600|B|0|B4V|5.00|351.186|61.555||cluster|Open cluster
+EZ Canis Majoris|WR 6|CMa|149.43|105.41|4900|W|0|WN4|6.90|103.558|-23.974||wolf|Wolf-Rayet star in the bubble Sharpless 308
+Messier 18|NGC 6613|Sgr|-44.70|-177.33|4900|B|0|B8V|6.90|274.975|-17.133||cluster|Open cluster
+Messier 46|NGC 2437|Pup|143.94|113.00|4920|B|0|B8V|6.10|115.450|-14.817||cluster|Open cluster
+Crescent Nebula|NGC 6888|Cyg|-177.53|-45.99|5000|W|0|WN6|7.40|303.072|38.361||wolf|Shell blown by the Wolf-Rayet star WR 136
+Messier 26|NGC 6694|Sct|-74.20|-167.81|5000|B|0|B8V|8.00|281.300|-9.400||cluster|Open cluster
+NGC 6871|Open cluster|Cyg|-175.65|-55.05|5100|O|0|O9V|5.20|301.418|35.764||cluster|Open cluster
+P Cygni|34 Cygni|Cyg|-179.12|-45.25|5200|B|0|B1Ia|4.80|304.448|38.000|||
+Rosette Nebula|NGC 2237|Mon|81.82|165.54|5200|O|0|O4V|4.80|97.951|4.934||rosette|Emission nebula around the young cluster NGC 2244
+WR 140|HD 193793|Cyg|-183.45|-29.38|5400|W|0|WC7|6.90|305.067|43.842||wolf|Wolf-Rayet binary with nested dust shells, one every eight years
+NGC 3590|Open cluster|Car|173.22|-67.19|5400|B|0|B2V|8.20|168.222|-60.807||cluster|Open cluster
+Omega Nebula|Messier 17|Sgr|-48.54|-179.91|5500|O|0|O4V|6.00|275.157|-16.146||omega|Emission nebula, also called the Swan
+PSR B0329+54|Camelopardalis pulsar|Cam|-106.88|152.64|5500|P|0|PSR|25.00|53.275|54.593||milkyway|Bright radio pulsar, one turn in 0.71 seconds
+Eagle Nebula|Messier 16|Ser|-54.79|-179.22|5700|O|0|O4V|6.00|274.716|-13.763||pillars|Emission nebula with the Pillars of Creation
+XTE J1118+480|KV Ursae Majoris|UMa|-71.11|173.39|5700|X|0|BH|12.90|169.504|48.036||dark|Black hole of 7 solar masses high above the disc
+Messier 4|NGC 6121|Sco|29.66|-186.61|6000|K|0|K2III|5.90|245.900|-26.533||globular|Globular cluster
+Wild Duck Cluster|Messier 11|Sct|-87.15|-168.76|6200|B|0|B8V|5.80|282.775|-6.267||cluster|Open cluster
+W28|SNR G6.4-0.1|Sgr|-21.17|-188.75|6200|O|0|O7V|12.00|270.129|-23.475||remnant|Supernova remnant
+Jewel Box|NGC 4755|Cru|159.73|-104.52|6400|B|0|B1Ia|4.20|193.401|-60.371||cluster|Open cluster
+Pearl Cluster|NGC 3766|Cen|174.67|-78.13|6500|B|0|B1V|5.30|174.043|-61.574||cluster|Open cluster
+Eskimo Nebula|NGC 2392|Gem|58.81|182.09|6500|D|0|DO|9.10|112.303|20.893||helix|Bipolar double-shell planetary nebula
+Crab Pulsar|PSR B0531+21|Tau|15.35|190.73|6500|P|0|PSR|16.50|83.643|21.970||crab|Messier 1, the Crab Nebula: remnant of the supernova of 1054, 30 turns a second
+Bubble Nebula|NGC 7635|Cas|-179.62|73.30|7100|O|0|O6V|10.00|350.148|61.164||omega|Bubble blown by the hot star BD+60 2522
+Cygnus X-1|HDE 226868|Cyg|-184.16|-62.33|7200|X|0|BH|8.90|299.533|35.189||milkyway|Black hole of 21 solar masses that feeds on a blue supergiant
+SN 1006|PKS 1459-41|Cen|104.17|-164.15|7200|F|0|F6V|17.00|225.717|-41.891||remnant|Remnant of the brightest supernova on record
+Theta Muscae|WR 48|Mus|160.52|-111.15|7400|W|0|WC5|5.50|197.092|-65.314||carina|Wolf-Rayet star with two hot companions
+Double Cluster|NGC 869|Per|-139.80|136.87|7500|B|0|B2Ia|3.70|34.719|57.178||cluster|Two open clusters, h and Chi Persei
+Eta Carinae|HD 93308|Car|186.49|-59.16|7500|O|0|O5Ia|4.30|161.270|-59.686||homunculus|Luminous blue variable inside the Homunculus Nebula
+Heart Nebula|IC 1805|Cas|-138.57|138.12|7500|O|0|O4V|6.50|38.110|61.442||rosette|Emission nebula around the cluster Melotte 15
+Soul Nebula|IC 1848|Cas|-132.93|143.55|7500|O|0|O7V|6.50|42.888|60.501||rosette|Emission nebula, Westerhout 5
+Caroline's Rose|NGC 7789|Cas|-176.94|84.40|7600|K|0|K0III|6.70|359.299|56.687||cluster|Open cluster
+V404 Cygni|GS 2023+338|Cyg|-188.32|-57.22|7800|X|0|BH|11.50|306.011|33.847||milkyway|Black hole of 9 solar masses, last outburst in 2015
+Hourglass Nebula|MyCn 18|Cir|156.75|-120.28|8000|D|0|DO|13.00|204.750|-67.349||butterfly|Young bipolar planetary nebula
+XTE J1810-197|Magnetar|Sgr|-36.75|-194.51|8100|T|0|MGR|26.00|272.488|-19.775||core|First magnetar with radio pulses
+HESS J1731-347|Compact star|Sco|22.43|-196.86|8150|Q|0|QS|26.00|263.015|-34.807||remnant|Strangely light compact star, 0.77 solar masses
+WR 104|Pinwheel Star|Sgr|-22.19|-197.80|8400|W|0|WC9|13.50|270.508|-23.673||core|Wolf-Rayet binary that winds its dust into a spiral
+Carina Nebula|NGC 3372|Car|190.07|-60.29|8500|O|0|O3V|1.00|161.019|-59.925||carina|One of the largest emission nebulae of the Milky Way
+Messier 103|NGC 581|Cas|-157.08|122.82|8500|B|0|B8V|7.40|23.300|60.700||cluster|Open cluster
+Tycho's Supernova|SN 1572|Cas|-173.70|100.69|8900|G|0|G2V|17.00|6.360|64.129||remnant|Remnant of the supernova that Tycho Brahe saw in 1572
+WR 102|Sand 4|Sgr|-8.52|-203.18|9700|W|0|WO2|14.10|266.466|-26.158||wolf|Hottest star known, about 210,000 K
+NGC 6544|Globular cluster|Sgr|-20.58|-202.63|9800|K|0|K2III|7.80|271.812|-25.029||globular|Globular cluster
+Messier 24|Star cloud|Sgr|-44.63|-199.34|10000|A|0|A0V|4.50|274.225|-18.483||core|Star cloud of the Sagittarius Arm
+Messier 22|NGC 6656|Sgr|-35.32|-202.39|10400|K|0|K2III|5.10|279.151|-23.919||globular|Globular cluster
+1E 2259+586|Magnetar|Cas|-194.14|67.23|10400|T|0|MGR|26.00|345.310|58.880||remnant|Anomalous X-ray pulsar in the remnant CTB 109
+3C 58|PSR J0205+6449|Cas|-155.76|133.97|10400|Q|0|QS|26.00|31.375|64.849||crab|Pulsar that cooled faster than neutron matter should
+GRO J1655-40|V1033 Scorpii|Sco|53.68|-200.06|11000|X|0|BH|17.00|253.495|-39.845||milkyway|Microquasar of 6.3 solar masses with jets near the speed of light
+Cassiopeia A|3C 461|Cas|-192.45|76.59|11000|N|0|NS|20.00|350.768|58.831||remnant|Supernova remnant about 350 years old with a quiet neutron star
+4U 0142+61|Magnetar|Cas|-161.49|132.65|11700|T|0|MGR|26.00|26.640|61.778||milkyway|Anomalous X-ray pulsar with a disc of debris
+Westerlund 1|Ara Cluster|Ara|73.28|-196.53|12000|K|0|K5Ia|15.00|251.763|-45.848||cluster|Most massive young star cluster known in the Milky Way
+Messier 71|NGC 6838|Sge|-177.42|-116.31|13000|K|0|K2III|8.30|298.450|18.783||globular|Globular cluster
+Messier 10|NGC 6254|Oph|-56.12|-207.55|14300|K|0|K2III|6.60|254.275|-4.100||globular|Globular cluster
+47 Tucanae|NGC 104|Tuc|174.83|-126.56|14700|K|0|K3III|4.10|6.017|-72.070||globular|Globular cluster with at least 25 millisecond pulsars
+1E 1547.0-5408|Magnetar|Nor|116.92|-181.42|14700|T|0|MGR|26.00|237.642|-54.305||milkyway|Fast magnetar, one turn in 2.1 seconds
+WR 124|Merrill's Star|Sge|-166.29|-138.54|15000|W|0|WN8|11.50|287.889|16.858||wolf|Runaway Wolf-Rayet star inside the nebula M1-67
+Messier 12|NGC 6218|Oph|-58.97|-209.67|15700|K|0|K2III|6.60|251.800|-1.950||globular|Globular cluster
+Kepler's Supernova|SN 1604|Oph|-17.22|-218.80|16600|K|0|K1V|18.00|262.678|-21.516||remnant|Remnant of the last supernova seen by eye in the Milky Way
+Omega Centauri|NGC 5139|Cen|170.88|-138.87|17000|K|0|K2III|3.90|201.694|-47.478||globular|Largest globular cluster of the Milky Way, ten million stars
+Messier 55|NGC 6809|Sgr|-33.81|-218.63|17600|K|0|K2III|7.00|295.000|-30.967||globular|Globular cluster
+Messier 28|NGC 6626|Sgr|-30.08|-219.69|17900|K|0|K2III|6.90|276.125|-24.867||globular|Globular cluster
+NGC 6553|Globular cluster|Sgr|-20.50|-220.96|18000|K|0|K3III|8.10|272.320|-25.853||globular|Globular cluster
+Terzan 5|Globular cluster|Sgr|-14.81|-223.04|19000|K|0|K3III|12.80|266.985|-24.806||globular|Globular cluster with 49 known pulsars
+V4641 Sagittarii|SAX J1819.3-2525|Sgr|-26.68|-223.78|20200|X|0|BH|13.50|274.864|-25.389||core|Black hole of 6.4 solar masses with a blue companion
+Messier 107|NGC 6171|Oph|-13.31|-226.00|20900|K|0|K2III|8.10|248.125|-13.050||globular|Globular cluster
+Hulse-Taylor Pulsar|PSR B1913+16|Aql|-173.46|-145.70|21000|P|0|PSR|26.00|288.870|16.109||milkyway|Binary pulsar whose shrinking orbit revealed gravitational waves
+Messier 62|NGC 6266|Sco|25.45|-225.81|21500|K|0|K2III|6.60|255.300|-30.117||globular|Globular cluster
+SGR 1935+2154|Magnetar|Vul|-191.12|-122.93|21500|T|0|MGR|27.00|293.732|21.900||remnant|Source of the fast radio burst of April 2020
+Hercules Cluster|Messier 13|Her|-195.64|-117.47|22200|K|0|K2III|5.90|250.425|36.467||globular|Globular cluster
+Messier 5|NGC 5904|Ser|-15.61|-230.63|24500|K|0|K2III|5.80|229.650|2.083||globular|Globular cluster
+Baade's Window|NGC 6522|Sgr|-4.04|-231.73|25000|K|0|K3III|8.30|270.852|-30.043||core|Clear view through the dust towards the core
+Messier 9|NGC 6333|Oph|-22.48|-231.62|25800|K|0|K2III|7.90|259.800|-18.517||globular|Globular cluster
+SGR J1745-2900|Magnetar|Oph|0.98|-233.51|26650|T|0|MGR|27.00|266.418|-29.013||core|Magnetar a third of a light year from Sagittarius A*
+Messier 92|NGC 6341|Her|-217.22|-86.29|26700|K|0|K2III|6.50|259.275|43.133||globular|Globular cluster
+Sagittarius A*|Galactic Centre|Sgr|-0.73|-233.90|26700|S|0|SMBH|99.00|266.405|-28.936||core|Supermassive black hole of 4.3 million solar masses at the heart of the Milky Way
+Messier 30|NGC 7099|Cap|-106.96|-208.33|27100|K|0|K2III|7.50|325.100|-23.183||globular|Globular cluster
+GRS 1915+105|V1487 Aquilae|Aql|-167.44|-165.12|28000|X|0|BH|25.00|288.797|10.985||milkyway|Microquasar of 12 solar masses that spins near the limit
+SGR 1806-20|Magnetar|Sgr|-40.84|-231.59|28000|T|0|MGR|27.00|272.164|-20.407||core|Magnetar whose flare of December 2004 disturbed the air of Earth
+Messier 19|NGC 6273|Oph|12.90|-235.55|28700|K|0|K2III|7.20|255.650|-26.267||globular|Globular cluster
+Messier 70|NGC 6681|Sgr|-11.74|-236.23|29300|K|0|K2III|8.10|280.800|-32.300||globular|Globular cluster
+Messier 69|NGC 6637|Sgr|-7.12|-236.82|29700|K|0|K2III|7.70|277.850|-32.350||globular|Globular cluster
+GX 339-4|V821 Arae|Ara|85.40|-221.33|30000|X|0|BH|15.50|255.638|-48.805||milkyway|Black hole binary with frequent outbursts
+Messier 14|NGC 6402|Oph|-86.36|-221.28|30300|K|0|K2III|7.60|264.400|-3.250||globular|Globular cluster
+Messier 80|NGC 6093|Sco|30.62|-237.76|32600|K|0|K2III|7.20|244.250|-22.983||globular|Globular cluster
+Messier 56|NGC 6779|Lyr|-213.19|-110.23|32900|K|0|K2III|8.20|289.150|30.183||globular|Globular cluster
+Messier 68|NGC 4590|Hya|208.92|-118.85|33300|K|0|K2III|8.20|189.875|-26.750||globular|Globular cluster
+Messier 15|NGC 7078|Peg|-218.12|-101.63|33600|K|0|K2III|6.40|322.500|12.167||globular|Globular cluster
+Messier 3|NGC 5272|CVn|-161.96|-178.33|33900|K|0|K2III|6.40|205.550|28.383||globular|Globular cluster
+Messier 2|NGC 7089|Aqr|-195.79|-145.48|37500|K|0|K2III|6.50|323.375|-0.817||globular|Globular cluster
+SGR 1900+14|Magnetar|Aql|-168.18|-180.35|41000|T|0|MGR|27.00|286.769|9.319||milkyway|Soft gamma repeater, giant flare in August 1998
+Messier 79|NGC 1904|Lep|181.72|167.78|42000|K|0|K2III|8.00|81.125|-24.550||globular|Globular cluster
+Messier 72|NGC 6981|Aqr|-147.00|-208.61|54600|K|0|K2III|9.40|313.375|-12.533||globular|Globular cluster
+Messier 53|NGC 5024|Com|116.94|-228.86|58000|K|0|K2III|7.70|198.225|18.167||globular|Globular cluster
+Messier 75|NGC 6864|Sgr|-90.79|-245.30|67500|K|0|K2III|8.60|301.525|-21.917||globular|Globular cluster

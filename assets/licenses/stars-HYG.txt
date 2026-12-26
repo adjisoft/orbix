@@ -1,0 +1,7 @@
+assets/stars.txt in Orbix is adapted from the HYG Database v4.1 by David Nash
+(https://codeberg.org/astronexus/hyg), licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/).
+
+Changes: reduced to 885 systems, companions merged into their primary star,
+coordinates projected onto the galactic plane with compressed distance, some famous
+objects that HYG does not hold were added. The adapted list is offered under the same licence.

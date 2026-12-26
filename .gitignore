@@ -1,0 +1,16 @@
+# Keys and secrets
+keystore/
+*.keystore
+*.jks
+.env
+
+# Notes about one machine
+CLAUDE.local.md
+
+# Build results
+*.apk
+*.aab
+*.idsig
+/target
+/dist/
+__pycache__/
