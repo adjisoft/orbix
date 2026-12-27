@@ -1,11 +1,13 @@
 //! Touch and keyboard controls, and everything shown on the screen in flight, on the ground and on foot inside.
 //!
 //! The instruments are rings around the ship, the buttons are slices of a ring around the right thumb, and everything
-//! else waits in one command wheel. The rest of the screen belongs to space.
+//! else waits in the devices of the pilot, see `device.rs`. The rest of the screen belongs to space.
 
 use crate::comms::Channel;
 use crate::arms::{Arm, Side};
-use crate::deck::{Deck, Site, Use};
+use crate::deck::{Deck, Room, Site, Use};
+use crate::social::Ask;
+use crate::device::{Gear, Kind as Screen};
 use crate::economy::GOODS;
 use crate::faces::face;
 use crate::galaxy::{Body, Kind};
@@ -29,8 +31,8 @@ pub struct Controls {
     slide: Option<u64>,
     fire: Option<u64>,
     pub throttle: f32,
-    /// The command wheel is open.
-    pub wheel: bool,
+    /// Watch, phone, tablet or the ship's computer: everything that has no button of its own.
+    pub gear: Gear,
     /// The list of orbital elements is open.
     pub orbit: bool,
     /// On the own ship: close to the pilot, instead of the whole ship at once.
@@ -44,11 +46,11 @@ pub struct Controls {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Action { None, Nav, Map, Ship, Page(usize), Panel(usize), World, Plan }
 
-/// What the command wheel can do.
-#[derive(Clone, Copy, PartialEq)]
-enum Order { Dock, Land, Hail, Warp, Ship, System, Galaxy, World, Plan, Assist, Walk, Launch, Undock, Helm, Ride, Outside, Closer, Crew, Drop, Panel(usize) }
+/// What the devices can do besides their own apps.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Order { Roam,  Dock, Land, Hail, Warp, Ship, System, Galaxy, World, Plan, Assist, Walk, Launch, Undock, Helm, Ride, Outside, Closer, Crew, Drop, Panel(usize) }
 
-struct Slice { order: Order, icon: &'static str, label: String, on: bool, ready: bool }
+pub(crate) struct Slice { pub order: Order, pub icon: &'static str, pub label: String, pub on: bool, pub ready: bool }
 
 fn rad(d: f32) -> f32 {
     d.to_radians()
@@ -75,9 +77,9 @@ fn dial_place(ui: &Ui) -> Vec2 {
     vec2(ui.w - ui.pad - 26.0, 34.0)
 }
 
-/// Everything on the wheel at this moment, clockwise from the top. All maps lie behind one entry: which one opens first
-/// depends on where the pilot is, and from there one gets to the others.
-fn orders(g: &Game) -> Vec<Slice> {
+/// Everything that a device can do at this moment. All maps lie behind one entry: which one opens first depends on where the
+/// pilot is, and from there one gets to the others.
+pub(crate) fn orders(g: &Game) -> Vec<Slice> {
     let s = |order, icon, label: &str, on, ready| Slice { order, icon, label: label.to_string(), on, ready };
     let calm = g.life.talk.is_none();
     let ship = s(Order::Ship, "computers", "Ship", false, true);
@@ -110,6 +112,7 @@ fn orders(g: &Game) -> Vec<Slice> {
             v.push(if g.mode == Mode::Cruise { s(Order::Drop, "drop", "Drop out", false, true) } else { s(Order::Helm, "cruise", "Helm", true, true) });
             v
         }
+        Mode::Roam => vec![s(Order::Drop, "drop", "Drop out", true, true), ship, maps],
         _ => {
             let normal = g.mode == Mode::Normal;
             vec![
@@ -120,18 +123,11 @@ fn orders(g: &Game) -> Vec<Slice> {
                 s(Order::Hail, "comms", "Hail", false, normal && calm && g.listener().is_some() && g.life.incoming.is_none()),
                 s(Order::Warp, "warp", &format!("Time x{}", thousands(WARPS[g.warp] as i64)), g.warp > 0, normal && (g.warp > 0 || g.can_hurry())),
                 s(Order::Assist, "assist", "Assist", g.me().assist, normal),
+                s(Order::Roam, "roam", "Free flight", false, g.can_roam().is_ok()),
                 s(Order::Walk, "crew", "Walk", g.wounds.iter().any(|w| w.any()), normal),
             ]
         }
     }
-}
-/// Radii of the wheel: power in the inner ring, orders in the outer one.
-const HUB: f32 = 36.0;
-const INNER: (f32, f32) = (40.0, 82.0);
-const OUTER: (f32, f32) = (88.0, 152.0);
-fn sector(i: usize, n: usize) -> (f32, f32) {
-    let step = 360.0 / n as f32;
-    (rad(-90.0 - step * 0.5 + i as f32 * step), rad(-90.0 + step * 0.5 + i as f32 * step))
 }
 fn middle(ui: &Ui) -> Vec2 {
     vec2(ui.w * 0.5, ui.h * 0.5)
@@ -155,8 +151,19 @@ fn offers(g: &Game) -> Vec<(Order, &'static str, String, bool)> {
         let site = g.site.filter(|s| s.0 == i).and_then(|s| g.regions_of(i).get(s.1).map(|r| r.name.clone()));
         v.push(match site { Some(name) => (Order::Land, "land", format!("Land: {name}"), false), None => (Order::World, "region", format!("Map of {}", g.sys.bodies[i].name), false) });
     }
-    v.truncate(2);
+    if v.len() < 2 && g.can_roam().is_ok() && g.me().quiet > 6.0 && !g.autodock && g.charge.is_none() {
+        v.push((Order::Roam, "roam", "Free flight".into(), false));
+    }
+    v.truncate(3);
     v
+}
+/// In free flight: the next body on the sensors, the nearest first.
+fn next_sight(g: &mut Game) {
+    let list: Vec<usize> = g.sights().iter().map(|s| s.0).take(9).collect();
+    let now = match g.target { Some(Target::Body(i)) => list.iter().position(|k| *k == i), _ => None };
+    if let Some(i) = list.get(now.map_or(0, |n| (n + 1) % list.len().max(1))) {
+        g.target = Some(Target::Body(*i));
+    }
 }
 fn offer_rect(ui: &Ui, i: usize, n: usize) -> Rect {
     let w = 128.0;
@@ -198,8 +205,8 @@ impl Controls {
         (self.stick, self.slide, self.fire) = (None, None, None);
     }
 
-    /// Carries out an order from the wheel or a key.
-    fn obey(&mut self, g: &mut Game, o: Order) -> Action {
+    /// Carries out an order from a device or a key.
+    pub(crate) fn obey(&mut self, g: &mut Game, o: Order) -> Action {
         match o {
             Order::Dock => g.request_dock(),
             Order::Land => {
@@ -220,6 +227,7 @@ impl Controls {
             Order::Helm => g.take_helm(),
             Order::Outside => g.go_out(),
             Order::Closer => self.near = !self.near,
+            Order::Roam => g.roam(),
             Order::Drop => g.engage(),
             Order::Crew => {
                 let n = g.all_hands();
@@ -237,32 +245,6 @@ impl Controls {
         }
         Action::None
     }
-    /// Taps on the open wheel. Nothing below it gets any.
-    fn turn_wheel(&mut self, ui: &mut Ui, g: &mut Game) -> Action {
-        let mid = middle(ui);
-        let list = orders(g);
-        let n = list.len();
-        let mut action = Action::None;
-        for (i, s) in list.into_iter().enumerate() {
-            if ui.on_slice(mid, OUTER, sector(i, n)) && s.ready {
-                // Time and assist are switches: the wheel stays open
-                self.wheel = matches!(s.order, Order::Warp | Order::Assist);
-                action = self.obey(g, s.order);
-            }
-        }
-        if g.mode == Mode::Normal && g.deck.is_none() {
-            for i in 0..3 {
-                if ui.on_slice(mid, INNER, sector(i, 3)) {
-                    g.ships[0].shift_power(i);
-                }
-            }
-        }
-        if ui.taps.iter().any(|p| !(HUB..OUTER.1).contains(&p.distance(mid))) {
-            self.wheel = false;
-        }
-        ui.taps.clear();
-        action
-    }
     /// The keys that work wherever the ship is under control.
     fn keys(&mut self, g: &mut Game) -> Action {
         for (key, o) in [(KeyCode::C, Order::Ship), (KeyCode::N, Order::System), (KeyCode::M, Order::Galaxy)] {
@@ -271,31 +253,37 @@ impl Controls {
             }
         }
         if is_key_pressed(KeyCode::G) {
-            self.wheel = !self.wheel;
+            self.gear.toggle(g);
         }
         Action::None
     }
 
     pub fn read(&mut self, ui: &mut Ui, g: &mut Game, r: &Render) -> (Input, Action) {
         let l = thumb(ui);
-        if !matches!(g.mode, Mode::Normal | Mode::Surface(_) | Mode::Trek(_)) && g.deck.is_none() {
+        if !matches!(g.mode, Mode::Normal | Mode::Surface(_) | Mode::Trek(_) | Mode::Roam) && g.deck.is_none() {
             // Nothing can be controlled in the tunnel or after being destroyed
             self.release();
-            self.wheel = false;
+            self.gear.open = false;
             return (Input::default(), Action::None);
         }
-        let mut action = self.keys(g);
-        if self.wheel {
-            action = self.turn_wheel(ui, g);
+        if ui.on_slice(l.mid, PETAL, petal(3)) {
+            self.gear.toggle(g);
+        }
+        // A device takes the touches on it before anything below gets them
+        let whole = self.gear.hold(ui, g);
+        let mut action = if self.gear.typing() { Action::None } else { self.keys(g) };
+        if whole {
+            // The large screens need both hands: the ship keeps its course meanwhile
             self.release();
-        } else if ui.on_slice(l.mid, PETAL, petal(3)) {
-            self.wheel = true;
+            let mut input = Input::default();
+            if g.deck.is_none() && matches!(g.mode, Mode::Normal | Mode::Roam) { input.ctrl.throttle = self.throttle }
+            return (input, action);
         }
         if g.deck.is_some() {
             return self.stroll(ui, g, r, action);
         }
         if let Mode::Surface(_) = g.mode {
-            return (self.walk(ui, g), action);
+            return (self.walk(ui, g, r), action);
         }
         if let Mode::Trek(_) = g.mode {
             self.release();
@@ -307,6 +295,7 @@ impl Controls {
             return (Input::default(), action);
         }
 
+        let roams = g.mode == Mode::Roam;
         let mut c = Ctrl::default();
         let list = offers(g);
         for (i, (o, ..)) in list.iter().enumerate() {
@@ -327,12 +316,36 @@ impl Controls {
         if ui.tapped_circle(dial_place(ui), 30.0) {
             self.orbit = !self.orbit;
         }
+        if roams {
+            if ui.tapped_circle(l.mid, PETAL.0) || is_key_pressed(KeyCode::Space) {
+                g.engage();
+                return (Input::default(), action);
+            }
+            if ui.on_slice(l.mid, PETAL, petal(0)) || is_key_pressed(KeyCode::X) {
+                // Back to the slowest speed of the drive, for a careful look around
+                self.throttle = if self.throttle > 0.3 { 0.25 } else { 1.0 };
+            }
+            if ui.on_slice(l.mid, PETAL, petal(1)) || is_key_pressed(KeyCode::T) {
+                next_sight(g);
+            }
+            if ui.on_slice(l.mid, PETAL, petal(2)) || is_key_pressed(KeyCode::F) {
+                // Out of free flight and on to the target by itself
+                if g.target.is_none() { next_sight(g) }
+                g.roam_stop();
+                if g.can_roam().is_ok() { g.engage() }
+                return (Input::default(), action);
+            }
+        } else {
         c.boost = ui.on_slice(l.mid, PETAL, petal(0)) || is_key_pressed(KeyCode::LeftShift);
         if ui.on_slice(l.mid, PETAL, petal(1)) || is_key_pressed(KeyCode::T) {
             g.next_target();
         }
+        if is_key_pressed(KeyCode::O) {
+            action = self.obey(g, Order::Roam);
+        }
         if ui.on_slice(l.mid, PETAL, petal(2)) || is_key_pressed(KeyCode::F) {
             g.engage();
+        }
         }
 
         for f in ui.fingers.clone() {
@@ -421,6 +434,19 @@ impl Controls {
 
         let own = g.deck.as_ref().is_some_and(|d| matches!(d.site, Site::Own(..)));
         let desk = g.deck.as_ref().and_then(|d| d.at_hand().map(|i| (d.desks[i].what, d.desks[i].pos)));
+        // Talking to somebody: the answers are buttons on the card
+        if let Some(d) = g.deck.as_mut().filter(|d| d.social.meeting.is_some()) {
+            let help = d.social.meeting.as_ref().and_then(|m| m.help);
+            if let Some((ask, _, _)) = answers(ui, help, !own).into_iter().find(|a| ui.tapped(a.2)) {
+                d.ask(ask);
+            }
+            ui.tapped(talk_card(ui));
+        }
+        // A tap on somebody near starts a talk as well
+        let other = g.deck.as_ref().filter(|d| d.social.meeting.is_none()).and_then(|d| d.neighbour().map(|i| (i, d.folk[i].pos)));
+        if let Some((who, _)) = other.filter(|(_, p)| r.indoors(*p).is_some_and(|p| ui.tapped_circle(p * r.upscale() / ui.s, 26.0))) {
+            if let Some(d) = &mut g.deck { d.address(who) }
+        }
         let tapped = desk.is_some_and(|(_, p)| r.indoors(p).is_some_and(|p| ui.tapped_circle(p * r.upscale() / ui.s, 30.0)));
         // The card of a room comes before that of a desk
         if let Some(z) = self.room {
@@ -458,7 +484,12 @@ impl Controls {
                     Some(Use::Ship(i)) => Action::Page(i),
                     Some(Use::Chart) => Action::Map,
                     Some(Use::Outside) => self.obey(g, Order::Outside),
+                    Some(Use::Lift) => { g.lift(); Action::None }
+                    Some(Use::Play) => { self.gear.arcade(g); Action::None }
                     None => action,
+                },
+                Press::Talk => if let Some(d) = &mut g.deck {
+                    if d.social.meeting.is_some() { d.ask(Ask::Bye) } else if let Some(who) = d.neighbour() { d.address(who) }
                 },
                 Press::Attack => g.strike_out(),
                 Press::Swap => g.kit.next(),
@@ -487,7 +518,7 @@ impl Controls {
     }
 
     /// On the ground: the stick walks or drives.
-    fn walk(&mut self, ui: &mut Ui, g: &mut Game) -> Input {
+    fn walk(&mut self, ui: &mut Ui, g: &mut Game, r: &Render) -> Input {
         let l = thumb(ui);
         let Some(land) = &g.land else { return Input::default() };
         let (ship, ride) = (land.at_ship() && land.on_foot, !land.on_foot || land.at_rover());
@@ -498,7 +529,28 @@ impl Controls {
             }
             ui.tapped_circle(l.mid, PETAL.0);
         } else if ui.tapped_circle(l.mid, PETAL.0) || is_key_pressed(KeyCode::Space) {
-            g.work();
+            let (hand, home) = (land.at_hand().is_some() || land.work.is_some(), land.doorstep().is_some());
+            let other = land.city.as_ref().filter(|_| land.on_foot).and_then(|c| c.neighbour(land.pos));
+            match g.land.as_mut().and_then(|l| l.city.as_mut()) {
+                Some(c) if c.social.meeting.is_some() => c.ask(Ask::Bye),
+                _ if hand => g.work(),
+                _ if home => g.enter(),
+                Some(c) => if let Some(who) = other { c.address(who) },
+                None => g.work(),
+            }
+        }
+        if let (Some(land), false) = (&mut g.land, fight) {
+            let (pos, foot) = (land.pos, land.on_foot);
+            if let Some(c) = &mut land.city {
+                if let Some(m) = &c.social.meeting {
+                    if let Some((ask, _, _)) = answers(ui, m.help, true).into_iter().find(|a| ui.tapped(a.2)) { c.ask(ask) }
+                    ui.tapped(talk_card(ui));
+                } else if let Some(who) = c.neighbour(pos).filter(|_| foot) {
+                    // A tap on somebody near starts a talk as well
+                    let p = c.spot(who).and_then(|p| r.outdoors(p));
+                    if p.is_some_and(|(p, _)| ui.tapped_circle(p * r.upscale() / ui.s, 26.0)) { c.address(who) }
+                }
+            }
         }
         if ui.on_slice(l.mid, PETAL, petal(0)) || is_key_pressed(KeyCode::Q) {
             if fight {
@@ -519,7 +571,7 @@ impl Controls {
 
 /// What the buttons around the right thumb do on foot inside.
 #[derive(Clone, Copy, PartialEq)]
-enum Press { Use, Attack, Swap, Pace, Wait, Drop, Helm }
+enum Press { Use, Talk, Attack, Swap, Pace, Wait, Drop, Helm }
 type Key = (Press, &'static str, String, Color, bool, f32);
 
 /// The large button and the three slices around it, for reading and for drawing.
@@ -531,6 +583,10 @@ fn keys(g: &Game) -> (Key, [Option<Key>; 3]) {
         return ((Press::Attack, arm.key(), "Attack".into(), ALERT, d.fray.hero.swing < 0.15, ready), [(g.kit.arms.len() > 1).then(|| (Press::Swap, "trade", "Weapon".into(), TEAL, false, 0.0)), None, None]);
     }
     let hand = d.at_hand().map(|i| &d.desks[i]);
+    if hand.is_none() && (d.social.meeting.is_some() || d.neighbour().is_some()) {
+        let word = if d.social.meeting.is_some() { "Goodbye" } else { "Talk" };
+        return ((Press::Talk, "news", word.into(), AMBER, false, 1.0), around(g));
+    }
     let icon = match hand.map(|h| h.what) {
         Some(Use::Page(i)) => crate::menu::TABS[i].0,
         Some(Use::Launch) => "undock",
@@ -539,10 +595,15 @@ fn keys(g: &Game) -> (Key, [Option<Key>; 3]) {
         Some(Use::Chart) => "map",
         Some(Use::Ship(_)) => "computers",
         Some(Use::Outside) => "gate",
+        Some(Use::Lift) => "launch",
+        Some(Use::Play) => "games",
         None => "crew",
     };
     let main = (Press::Use, icon, hand.map_or("Nothing here", |h| h.verb).to_string(), if hand.is_some() { AMBER } else { fade(DIM, 0.6) }, false, if hand.is_some() { 1.0 } else { 0.0 });
-    let around = match (&g.voyage, g.mode) {
+    (main, around(g))
+}
+fn around(g: &Game) -> [Option<Key>; 3] {
+    match (&g.voyage, g.mode) {
         (Some(v), Mode::Cruise) => {
             let last = PACES.len() - 1;
             let x = if v.pace == last { 1 } else { PACES[v.pace] };
@@ -550,8 +611,7 @@ fn keys(g: &Game) -> (Key, [Option<Key>; 3]) {
         }
         (_, Mode::Normal) => [None, None, Some((Press::Helm, "cruise", "Helm".into(), AMBER, true, 0.0))],
         _ => [None, None, None],
-    };
-    (main, around)
+    }
 }
 /// Something on the own ship is broken, and nobody shoots.
 fn hurt(g: &Game) -> bool {
@@ -620,17 +680,14 @@ pub fn draw(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
             return ui.text(&format!("{}. {}", s.designation, s.describe()), ui.w * 0.5, ui.h - 44.0, 14.0, DIM, Align::Center);
         }
         _ if g.deck.is_some() => {
-            indoors(ui, g, r, k);
-            return wheel(ui, g, k);
+            return indoors(ui, g, r, k);
         }
         Mode::Descent { left, to } => return descent(ui, g, left, to),
         Mode::Surface(i) => {
-            ground(ui, g, k, i);
-            return wheel(ui, g, k);
+            return ground(ui, g, r, k, i);
         }
         Mode::Trek(i) => {
-            trek(ui, g, k, i);
-            return wheel(ui, g, k);
+            return trek(ui, g, k, i);
         }
         _ => {}
     }
@@ -641,52 +698,11 @@ pub fn draw(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
         ui.text("SHIP DESTROYED", ui.w * 0.5, ui.h * 0.45, 36.0, ALERT, Align::Center);
         return;
     }
-    if !k.wheel {
-        message(ui, g);
-    }
+    message(ui, g);
     rings(ui, g, r);
     orbit(ui, g, k.orbit);
     touch(ui, g, k);
     ticker(ui, g);
-    wheel(ui, g, k);
-}
-
-/// The command wheel over everything else.
-fn wheel(ui: &Ui, g: &Game, k: &Controls) {
-    if !k.wheel {
-        return;
-    }
-    let c = middle(ui);
-    ui.fill(Rect::new(0.0, 0.0, ui.w, ui.h), Color::new(0.0, 0.01, 0.02, 0.45));
-    ui.disc(c, OUTER.1 + 6.0, Color { a: 0.82, ..BACK });
-    // A fine scale around the rim
-    for i in 0..72 {
-        let d = Vec2::from_angle(rad(i as f32 * 5.0));
-        let long = if i % 6 == 0 { 6.0 } else { 3.0 };
-        ui.line(c + d * (OUTER.1 + 3.0), c + d * (OUTER.1 + 3.0 + long), 1.0, fade(TEAL, 0.5));
-    }
-    let list = orders(g);
-    let n = list.len();
-    for (i, s) in list.iter().enumerate() {
-        let color = if !s.ready { fade(DIM, 0.4) } else if s.on { AMBER } else { TEAL };
-        ui.slice(c, OUTER, sector(i, n), s.icon, &s.label, color, s.on && s.ready, 0.0);
-    }
-    if g.mode == Mode::Normal && g.deck.is_none() {
-        for (i, name) in ["SHD", "ENG", "WPN"].into_iter().enumerate() {
-            let (a, b) = sector(i, 3);
-            let color = [TEAL, INK, AMBER][i];
-            ui.arc(c, (INNER.0 + INNER.1) * 0.5, INNER.1 - INNER.0, a + 0.03, b - 0.03, fade(color, 0.06));
-            for p in 0..4 {
-                let on = p < g.me().pips[i];
-                ui.arc(c, INNER.0 + 7.0 + p as f32 * 7.0, 4.6, a + 0.08, b - 0.08, fade(color, if on { 0.85 } else { 0.14 }));
-            }
-            let at = c + Vec2::from_angle((a + b) * 0.5) * (INNER.1 - 7.0);
-            ui.text(name, at.x, at.y, 11.0, INK, Align::Center);
-        }
-    }
-    ui.disc(c, HUB, fade(BACK, 0.9));
-    ui.circle(c, HUB, 1.4, fade(AMBER, 0.8));
-    ui.icon("close", c, 24.0, AMBER);
 }
 
 pub fn message(ui: &Ui, g: &Game) {
@@ -806,6 +822,36 @@ fn markers(ui: &Ui, g: &Game, r: &Render) {
         }
     }
 
+    if let Some(m) = &g.roaming {
+        // What the sensors have found, and the way to the nearest worlds
+        let c = ship_spot(ui, g, r);
+        let near = g.signal_near();
+        for (i, s) in m.signals.iter().enumerate() {
+            let far = g.signal_pos(s) - g.me().pos;
+            let d = far.normalize_or_zero().as_vec2();
+            let time = far.length() / m.speed.max(1.0);
+            let q = c + d * (RING + 34.0 + 30.0 * d.y.max(0.0).powi(3));
+            let tone = if near == Some(i) { AMBER } else { INK };
+            ui.disc(q, 13.0, fade(BACK, 0.8));
+            ui.circle(q, 13.0, 1.2, fade(tone, 0.8));
+            ui.icon(s.kind.icon(), q, 15.0, tone);
+            let label = if near == Some(i) { format!("{}: drop out", s.kind.name()) } else if time < 90.0 { format!("{} {time:.0} s", s.kind.name()) } else { format!("{} {}", s.kind.name(), distance(far.length())) };
+            let w = ui.width(&label, 11.0) * 0.5;
+            ui.text(&label, q.x + d.x.signum() * (w + 17.0), q.y, 11.0, tone, Align::Center);
+        }
+        let mut angles: Vec<Vec2> = m.signals.iter().map(|s| (g.signal_pos(s) - g.me().pos).normalize_or_zero().as_vec2()).collect();
+        for (i, far) in g.sights().into_iter().filter(|s| g.target != Some(Target::Body(s.0))) {
+            let (at, size) = spot(ui, r, i);
+            let d = (g.sys.bodies[i].pos - g.me().pos).normalize_or_zero().as_vec2();
+            let seen = size > 8.0 && Rect::new(0.0, 0.0, ui.w, ui.h).contains(at);
+            if seen || angles.len() > 7 || angles.iter().any(|a| a.dot(d) > 0.92) {
+                continue;
+            }
+            angles.push(d);
+            pointer(ui, c, d, &format!("{} {}", g.sys.bodies[i].name, distance((far - g.sys.bodies[i].radius).max(0.0))), fade(body_color(&g.sys.bodies[i]), 0.75), 0.0);
+        }
+    }
+
     let Some(pos) = g.target_pos() else { return };
     let (p, size) = match g.target { Some(Target::Body(i)) => spot(ui, r, i), _ => (place(ui, r, pos), 0.0) };
     let c = if let Some(Target::Ship(id)) = g.target {
@@ -848,12 +894,15 @@ fn ship_spot(ui: &Ui, g: &Game, r: &Render) -> Vec2 {
 
 /// An arrow outside the ring towards something out of view.
 fn pointer(ui: &Ui, mid: Vec2, d: Vec2, label: &str, c: Color, further: f32) {
-    let q = mid + d * (RING + 24.0 + further);
+    let (q, at) = label_place(ui, mid, d, label, further);
     let n = d.perp();
     ui.triangle(q + d * 9.0, q + n * 5.5 - d * 3.0, q - n * 5.5 - d * 3.0, c);
-    let w = ui.width(label, 11.5) * 0.5;
-    let at = q + d * vec2(18.0 + w, 18.0);
     ui.text(label, at.x, at.y, 11.5, c, Align::Center);
+}
+/// The arrow of a pointer and the middle of its words.
+fn label_place(ui: &Ui, mid: Vec2, d: Vec2, label: &str, further: f32) -> (Vec2, Vec2) {
+    let q = mid + d * (RING + 24.0 + further);
+    (q, q + d * vec2(18.0 + ui.width(label, 11.5) * 0.5, 18.0))
 }
 
 /// The instruments around the ship: shield and hull on the left, guns and heat on the right, fuel and boost below, and
@@ -882,11 +931,12 @@ fn rings(ui: &Ui, g: &Game, r: &Render) {
     tag(54.0, RING, "BST", TEAL, Align::Center);
 
     // Speed below the ring
-    let text = speed(me.vel.length() as f64);
+    let roams = g.mode == Mode::Roam;
+    let text = speed(if roams { g.cruise } else { me.vel.length() as f64 });
     let w = ui.width(&text, 19.0) + 22.0;
     ui.plate(Rect::new(c.x - w * 0.5, c.y + RING + 11.0, w, 22.0), 6.0, fade(BACK, 0.5));
     ui.text(&text, c.x, c.y + RING + 22.0, 19.0, INK, Align::Center);
-    let note = if s.power.0 > s.power.1 { ("POWER SHORT", ALERT) } else if s.compute.0 > s.compute.1 { ("COMPUTER BUSY", ALERT) } else if g.autodock { ("DOCKING", AMBER) } else if !me.assist { ("ASSIST OFF", AMBER) } else { ("", DIM) };
+    let note = if s.power.0 > s.power.1 { ("POWER SHORT", ALERT) } else if s.compute.0 > s.compute.1 { ("COMPUTER BUSY", ALERT) } else if g.autodock { ("DOCKING", AMBER) } else if roams { ("FREE FLIGHT", TEAL) } else if !me.assist { ("ASSIST OFF", AMBER) } else { ("", DIM) };
     ui.text(note.0, c.x, c.y + RING + 38.0, 10.5, note.1, Align::Center);
     let alarm = [(me.heat > 100.0, "OVERHEATING"), (g.tide > physics::TIDE_LIMIT, "TIDAL STRESS")].into_iter().filter(|t| t.0).map(|t| t.1).collect::<Vec<_>>().join("  ");
     ui.text(&alarm, c.x, c.y - RING + 26.0, 14.0, fade(ALERT, flash), Align::Center);
@@ -897,7 +947,7 @@ fn rings(ui: &Ui, g: &Game, r: &Render) {
     for (i, b) in g.sys.bodies.iter().enumerate() {
         let far = b.pos.distance(me.pos);
         let chosen = g.target == Some(Target::Body(i));
-        if b.is_ground() || !(b.is_station() && far < reach || chosen || i == g.anchor.host) {
+        if b.is_ground() || !(b.is_station() && far < reach || chosen || i == g.anchor.host || roams && !matches!(b.kind, Kind::Moon(_))) {
             continue;
         }
         let near = 1.0 - (far / reach).min(1.0) as f32;
@@ -927,7 +977,7 @@ fn rings(ui: &Ui, g: &Game, r: &Render) {
             }
         }
         // Where the ship really goes, which is not where it points
-        if me.vel.length() > 12.0 {
+        if me.vel.length() > 12.0 && !roams {
             let d = me.vel.normalize();
             let p = c + d * (RING - 16.0);
             ui.circle(p, 3.0, 1.0, TEAL);
@@ -1052,7 +1102,15 @@ fn cluster(ui: &Ui, k: &Controls, (icon, label, tone, held, ready): (&str, &str,
             ui.arc(m, PETAL.0, 0.8, a + 0.04, b - 0.04, fade(DIM, 0.3));
         }
     }
-    ui.slice(m, PETAL, petal(3), "orrery", "Hub", INK, k.wheel, 0.0);
+    let kind = if k.gear.open { k.gear.kind } else { k.gear.next };
+    ui.slice(m, PETAL, petal(3), kind.icon(), kind.name(), INK, k.gear.open, 0.0);
+    if k.gear.news > 0 && !k.gear.open {
+        // So many letters and messages wait
+        let (a, b) = petal(3);
+        let p = m + Vec2::from_angle(b - (b - a) * 0.18) * (PETAL.1 - 6.0);
+        ui.disc(p, 7.0, ALERT);
+        ui.text(&k.gear.news.min(99).to_string(), p.x, p.y, 9.5, BLACK, Align::Center);
+    }
 }
 
 fn touch(ui: &Ui, g: &Game, k: &Controls) {
@@ -1079,6 +1137,13 @@ fn touch(ui: &Ui, g: &Game, k: &Controls) {
     ui.text(&format!("{:.0}%", k.throttle * 100.0), p.x + 12.0, p.y - 2.0, 11.0, fade(INK, 0.8), Align::Left);
     stick(ui, k, l.stick);
 
+    if g.mode == Mode::Roam {
+        let near = g.signal_near().and_then(|i| g.roaming.as_ref().map(|r| (r.signals[i].kind.icon(), r.signals[i].kind.name().to_string())));
+        let at = near.or_else(|| g.haven_near().map(|i| ("land", g.sys.bodies[i].name.clone())));
+        let (icon, name) = at.clone().unwrap_or(("drop", "Drop out".into()));
+        cluster(ui, k, (icon, &name, if at.is_some() { AMBER } else { TEAL }, false, at.is_some() as u8 as f32), [Some(("boost", if k.throttle > 0.3 { "Slow" } else { "Fast" }, TEAL, false, 0.0)), Some(("target", "Target", AMBER, g.target.is_some(), 0.0)), Some(("cruise", "Travel", AMBER, false, 0.0))]);
+        return;
+    }
     let (icon, name, ready) = match (g.charge, g.route, g.mode) {
         (Some((left, d)), ..) => ("close", "Cancel", 1.0 - left / if d == game::Drive::Cruise { 2.5 } else { 4.0 }),
         (_, Some(_), _) => ("jump", "Jump", 0.0),
@@ -1087,7 +1152,7 @@ fn touch(ui: &Ui, g: &Game, k: &Controls) {
     let drive = (icon, name, AMBER, g.charge.is_some(), ready);
     let target = Some(("target", "Target", AMBER, matches!(g.target, Some(Target::Ship(_))), 0.0));
     cluster(ui, k, ("fire", "Fire", ALERT, k.fire.is_some(), me.weapon / 100.0), [Some(("boost", "Boost", TEAL, me.boosting > 0.0, me.engine / 45.0)), target, Some(drive)]);
-    let list = if k.wheel { vec![] } else { offers(g) };
+    let list = offers(g);
     for (i, (_, icon, label, on)) in list.iter().enumerate() {
         chip(ui, offer_rect(ui, i, list.len()), icon, label, *on);
     }
@@ -1129,6 +1194,11 @@ fn indoors(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
     let own = matches!(d.site, Site::Own(..));
     let whole = own && !k.near;
     let (name, below) = match (own, g.dock_station()) {
+        _ if matches!(d.site, Site::House { .. }) => {
+            let Site::House { id, kind, floor } = d.site else { return };
+            let place = g.land.as_ref().and_then(|l| g.regions_of(l.body).get(l.region).map(|r| r.name.clone())).unwrap_or_default();
+            (kind.name().to_string(), format!("{} of {}, {place}", if floor == 0 { "Ground floor".to_string() } else { format!("Floor {floor}") }, kind.floors(id)))
+        }
         (false, Some(b)) => (b.name.clone(), format!("{}, {}", g.sys.bodies[b.parent].name, g.galaxy.stars[g.here].name)),
         _ => (format!("{} {}", ["Human", "Augmented", "Synthetic"][d.faction as usize], g.me().class().name().to_lowercase()), if g.mode == Mode::Cruise { format!("{} system", g.galaxy.stars[g.here].name) } else { format!("On autopilot, {}", speed(g.me().vel.length() as f64)) }),
     };
@@ -1136,20 +1206,20 @@ fn indoors(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
         rooms(ui, g, d, k, &at);
     } else {
         // Signs above the doors
-        for z in &d.zones {
+        let here = d.zone(d.pos);
+        for (i, z) in d.zones.iter().enumerate() {
             let Some(door) = z.door else { continue };
-            let into = (z.area.y + z.area.h * 0.5 - door.y).signum();
-            let Some(p) = at(door + vec2(0.0, into * 0.1)) else { continue };
-            let inside = z.area.contains(d.pos);
-            if inside || !Rect::new(-20.0, 40.0, ui.w + 40.0, ui.h - 40.0).contains(p) {
+            let Some(p) = at(door + z.into * 0.1) else { continue };
+            // On a tram the signs would only rush past
+            if here == Some(i) || d.vel.length() > 14.0 || !Rect::new(-20.0, 40.0, ui.w + 40.0, ui.h - 40.0).contains(p) {
                 continue;
             }
-            let w = ui.width(z.room.name(), 11.5) + 28.0;
+            let w = ui.width(d.title(z.room), 11.5) + 28.0;
             let b = Rect::new(p.x - w * 0.5, p.y - 9.0, w, 18.0);
             ui.plate(b, 5.0, fade(BACK, 0.9));
             ui.rim(b, 5.0, 1.0, fade(color(d.faction.color()), 0.7));
             ui.icon(z.room.icon(), vec2(b.x + 12.0, p.y), 13.0, INK);
-            ui.text(z.room.name(), b.x + 22.0, p.y, 11.5, INK, Align::Left);
+            ui.text(d.title(z.room), b.x + 22.0, p.y, 11.5, INK, Align::Left);
         }
     }
     ui.plate(Rect::new(ui.pad - 12.0, 5.0, 206.0, 56.0), 7.0, fade(BACK, 0.72));
@@ -1162,7 +1232,7 @@ fn indoors(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
         strip(ui, g);
     } else if let Some(z) = d.zone(d.pos).map(|i| &d.zones[i]) {
         ui.plate(Rect::new(ui.w * 0.5 - 74.0, 5.0, 148.0, 24.0), 7.0, fade(BACK, 0.72));
-        ui.text(z.room.name(), ui.w * 0.5, 17.0, 15.0, INK, Align::Center);
+        ui.text(d.title(z.room), ui.w * 0.5, 17.0, 15.0, INK, Align::Center);
         ui.line(vec2(ui.w * 0.5 - 50.0, 28.0), vec2(ui.w * 0.5 + 50.0, 28.0), 1.0, fade(color(d.faction.color()), 0.7));
     }
     if own && (foes > 0 || d.health < 0.99) {
@@ -1174,9 +1244,11 @@ fn indoors(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
     if !whole {
         plan(ui, d);
     }
-    if !k.wheel {
-        message(ui, g);
-    }
+    message(ui, g);
+    let grow = r.upscale() / ui.s;
+    let place = |p| r.indoors(p).map(|q| q * grow);
+    bubbles(ui, &d.social, d.pos, &|i| d.folk.get(i).map(|f| f.pos), &place);
+    plea(ui, d, &place);
     stick(ui, k, thumb(ui).stick);
 
     let (main, around) = keys(g);
@@ -1189,7 +1261,7 @@ fn indoors(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
         ui.rim(c, 9.0, 1.2, fade(TEAL, 0.8));
         let room = d.zones[z].room;
         ui.icon(room.icon(), vec2(c.x + 24.0, c.y + 26.0), 26.0, INK);
-        ui.text(room.name(), c.x + 44.0, c.y + 17.0, 14.0, INK, Align::Left);
+        ui.text(d.title(room), c.x + 44.0, c.y + 17.0, 14.0, INK, Align::Left);
         let (t, tone) = if own { state(g, z) } else { (room.about().to_string(), DIM) };
         ui.text(&t, c.x + 44.0, c.y + 36.0, 11.5 * (126.0 / ui.width(&t, 11.5)).min(1.0), tone, Align::Left);
         let [send, go] = room_buttons(ui);
@@ -1197,6 +1269,10 @@ fn indoors(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
             ui.button(send, "Send crew", true, true);
         }
         ui.button(go, "Go there", false, true);
+        return;
+    }
+    if let Some(m) = &d.social.meeting {
+        meeting(ui, m, &d.social, own);
         return;
     }
     let Some(h) = d.at_hand().map(|i| &d.desks[i]).filter(|_| foes == 0) else {
@@ -1222,6 +1298,103 @@ fn indoors(ui: &mut Ui, g: &mut Game, r: &Render, k: &Controls) {
     ui.text(&verb, x, c.y + 36.0, 14.0 * (room / ui.width(&verb, 14.0)).min(1.0), AMBER, Align::Left);
 }
 
+/// The card of a talk, and the answers of the pilot along its lower edge.
+fn talk_card(ui: &Ui) -> Rect {
+    let w = (ui.w - 2.0 * ui.pad - 330.0).clamp(300.0, 430.0);
+    Rect::new(ui.w * 0.5 - w * 0.5, ui.h - 112.0, w, 104.0)
+}
+fn answers(ui: &Ui, help: Option<&'static str>, asks: bool) -> Vec<(Ask, &'static str, Rect)> {
+    let c = talk_card(ui);
+    let mut list = vec![(Ask::Rumour, "Any news?"), (Ask::About, "About you")];
+    if let Some(h) = help { list.insert(0, (Ask::Help, h)) } else if asks { list.push((Ask::Address, "Your address?")) }
+    let w = (c.w - 70.0) / list.len() as f32;
+    list.into_iter().enumerate().map(|(i, (a, t))| (a, t, Rect::new(c.x + 62.0 + i as f32 * w, c.y + c.h - 33.0, w - 6.0, 27.0))).collect()
+}
+fn meeting(ui: &mut Ui, m: &crate::social::Meeting, s: &crate::social::Social, own: bool) {
+    let c = talk_card(ui);
+    ui.plate(c, 9.0, Color { a: 0.90, ..BACK });
+    ui.rim(c, 9.0, 1.2, fade(TEAL, 0.8));
+    let role = m.person.role.name();
+    face(ui, &m.person, Rect::new(c.x + 7.0, c.y + 8.0, 48.0, 48.0), get_time() % 1.1 < 0.5);
+    let name = if m.name.contains(role) { m.name.clone() } else { format!("{}, {}", m.name, role.to_lowercase()) };
+    ui.text(&name, c.x + 64.0, c.y + 13.0, 12.5 * ((c.w - 74.0) / ui.width(&name, 12.5)).min(1.0), AMBER, Align::Left);
+    // Three lines at most, however much somebody has to say
+    let size = [12.5, 11.5, 10.5, 9.5].into_iter().find(|s| ui.width(&m.words, *s) * 1.12 < (c.w - 76.0) * (42.0 / (s * 1.25)).floor()).unwrap_or(9.0);
+    ui.wrap(&m.words, c.x + 64.0, c.y + 30.0, c.w - 74.0, size, INK);
+    if !own {
+        // What they are like, once the pilot knows them, and what they think of the pilot
+        if let Some((_, bond, has)) = s.known.iter().find(|k| k.0 == m.person.seed) {
+            let mind = crate::mind::Mind::of(m.person.faction, m.person.seed);
+            let t = crate::contacts::tie(*bond);
+            ui.text(mind.temper.name(), c.x + 31.0, c.y + 66.0, 8.5 * (52.0 / ui.width(mind.temper.name(), 8.5)).min(1.0), DIM, Align::Center);
+            ui.text(t, c.x + 31.0, c.y + 78.0, 9.5 * (52.0 / ui.width(t, 9.5)).min(1.0), if *bond < -5 { ALERT } else { TEAL }, Align::Center);
+            if *has { ui.icon("comms", vec2(c.x + 31.0, c.y + 91.0), 11.0, TEAL) }
+        }
+    }
+    for (a, t, r) in answers(ui, m.help, !own) {
+        ui.button(r, t, a == Ask::Help, true);
+    }
+}
+/// Words over the heads of people who talk nearby.
+fn bubbles(ui: &Ui, s: &crate::social::Social, me: Vec2, spot: &dyn Fn(usize) -> Option<Vec2>, at: &dyn Fn(Vec2) -> Option<Vec2>) {
+    let mut list: Vec<(f32, Vec2, &crate::social::Bubble)> = s.bubbles.iter().filter_map(|b| spot(b.who).map(|p| (p.distance(me), p, b))).filter(|b| b.0 < 17.0).collect();
+    list.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut taken: Vec<Rect> = vec![];
+    for (far, p, b) in list.into_iter().take(4) {
+        let Some(p) = at(p) else { continue };
+        let size = 10.5;
+        let wide = ui.width(&b.text, size);
+        // Short lines stay in one row
+        let w = if wide < 130.0 { wide } else { (wide / (wide / 150.0).ceil() + 16.0).min(170.0) };
+        let mut rows = 1;
+        let mut line = 0.0;
+        let gap = ui.width(" ", size);
+        for word in b.text.split_whitespace() {
+            let k = ui.width(word, size);
+            if line > 0.0 && line + gap + k > w + 0.5 { rows += 1; line = k } else { line += if line > 0.0 { gap + k } else { k } }
+        }
+        let h = rows as f32 * size * 1.25 + 7.0;
+        let mut c = Rect::new((p.x - w * 0.5 - 7.0).clamp(4.0, ui.w - w - 18.0), p.y - 25.0 - h, w + 14.0, h);
+        while let Some(t) = taken.iter().find(|t| t.overlaps(&c)) {
+            c.y = t.y - h - 3.0;
+        }
+        if c.y < 34.0 || p.x < -20.0 || p.x > ui.w + 20.0 || p.y > ui.h + 10.0 {
+            continue;
+        }
+        let k = (b.age * 6.0).min((b.life - b.age) * 3.0).clamp(0.0, 1.0) * if far > 10.0 { 0.72 } else { 0.96 };
+        ui.plate(c, 5.0, fade(Color::new(0.90, 0.94, 0.96, 1.0), 0.93 * k));
+        if (p.y - 25.0 - h - c.y).abs() < 1.0 {
+            let x = p.x.clamp(c.x + 8.0, c.x + c.w - 8.0);
+            ui.triangle(vec2(x - 5.0, c.y + c.h - 0.5), vec2(x + 5.0, c.y + c.h - 0.5), vec2(p.x.clamp(x - 8.0, x + 8.0), c.y + c.h + 7.0), fade(Color::new(0.90, 0.94, 0.96, 1.0), 0.93 * k));
+        }
+        ui.wrap(&b.text, c.x + 7.0, c.y + 3.5 + size * 0.62, w + 1.0, size, Color::new(0.04, 0.08, 0.11, k));
+        taken.push(c);
+    }
+}
+/// A mark over somebody who needs help.
+fn plea(ui: &Ui, d: &Deck, at: &dyn Fn(Vec2) -> Option<Vec2>) {
+    if let Some(p) = d.social.need().and_then(|i| at(d.folk[i].pos)) {
+        let q = p - vec2(0.0, 30.0 + 2.0 * (get_time() as f32 * 4.0).sin());
+        ui.disc(q, 8.0, AMBER);
+        ui.text("!", q.x, q.y, 14.0, BACK, Align::Center);
+    }
+}
+/// Draws a floor on a plan. `at` turns metres into interface units.
+pub fn floor(ui: &Ui, s: &crate::shape::Shape, at: &dyn Fn(Vec2) -> Vec2, c: Color) {
+    let n = match s {
+        crate::shape::Shape::Quad(_) => 1,
+        crate::shape::Shape::Arc { a0, a1, sides, .. } => { let whole = if sides % 5 == 0 || sides % 8 == 0 { 40 } else { 48 }; (whole as f32 * (a1 - a0) / std::f32::consts::TAU).ceil() as i32 }
+    };
+    let mut last = (at(s.point(0.0, 0.0)), at(s.point(0.0, 1.0)));
+    for i in 1..=n {
+        let k = i as f32 / n as f32;
+        let next = (at(s.point(k, 0.0)), at(s.point(k, 1.0)));
+        ui.triangle(last.0, next.0, next.1, c);
+        ui.triangle(last.0, next.1, last.1, c);
+        last = next;
+    }
+}
+
 /// What is wrong in a room of the own ship, in a few words.
 pub fn state(g: &Game, z: usize) -> (String, Color) {
     let w = g.wounds.get(z).copied().unwrap_or_default();
@@ -1241,7 +1414,10 @@ pub fn state(g: &Game, z: usize) -> (String, Color) {
 /// Icons over the rooms when the whole ship is in view, with what is wrong in them.
 fn rooms(ui: &Ui, g: &Game, d: &Deck, k: &Controls, at: &dyn Fn(Vec2) -> Option<Vec2>) {
     for (i, z) in d.zones.iter().enumerate() {
-        let (Some(a), Some(b)) = (at(vec2(z.area.x, z.area.y)), at(vec2(z.area.x + z.area.w, z.area.y + z.area.h))) else { continue };
+        let (Some(a), Some(b), Some(hub)) = (at(vec2(z.area.x, z.area.y)), at(vec2(z.area.x + z.area.w, z.area.y + z.area.h)), at(z.hub)) else { continue };
+        if b.x < 0.0 || a.x > ui.w || b.y < 0.0 || a.y > ui.h {
+            continue;
+        }
         let w = g.wounds.get(i).copied().unwrap_or_default();
         let tone = if w.fire > 0.0 { ALERT } else if w.breach > 0.0 { Color::new(0.45, 0.75, 1.0, 1.0) } else if w.wear > 0.0 { AMBER } else { INK };
         if k.room == Some(i) || w.any() {
@@ -1253,7 +1429,7 @@ fn rooms(ui: &Ui, g: &Game, d: &Deck, k: &Controls, at: &dyn Fn(Vec2) -> Option<
         }
         let wide = b.x - a.x;
         let size = (wide * 0.30).clamp(10.0, 17.0);
-        let p = vec2((a.x + b.x) * 0.5, a.y + size * 0.72 + 1.0);
+        let p = vec2(if i == 1 { hub.x } else { (a.x + b.x) * 0.5 }, a.y + size * 0.72 + 1.0);
         let label = ui.width(z.room.name(), 9.5);
         let full = label + size + 10.0 < wide;
         let half = if full { (label + size + 8.0) * 0.5 } else { size * 0.72 };
@@ -1308,8 +1484,7 @@ fn crew(ui: &mut Ui, g: &Game, d: &Deck, near: bool) {
     let list: Vec<(crate::people::Person, f32, Option<usize>)> = d.folk.iter().filter_map(|f| g.life.crew.officers.get(f.crew?).map(|p| (p.clone(), f.health, f.job))).take(4).collect();
     let y0 = if d.fray.foes() > 0 || d.health < 0.99 { 102.0 } else { 72.0 };
     // Beside a wide ship there is only room for the faces
-    let k = (ui.w * 0.95 / (d.w as f32 + 2.0)).min(ui.h * 0.70 / (d.h as f32 + 1.0));
-    let tight = !near && (ui.w - d.w as f32 * k) * 0.5 < ui.pad + 100.0;
+    let tight = !near;
     for (i, (p, health, job)) in list.iter().enumerate() {
         let (x, y) = (ui.pad, y0 + i as f32 * 27.0);
         if tight {
@@ -1328,22 +1503,42 @@ fn crew(ui: &mut Ui, g: &Game, d: &Deck, near: bool) {
     }
 }
 
-/// A small plan of all rooms in the upper right corner.
+/// A small plan of the part of the station around the pilot, in the upper right corner. On a tram line it shows everything.
 fn plan(ui: &Ui, d: &Deck) {
-    let k = (150.0 / d.w as f32).min(52.0 / d.h as f32);
-    let from = vec2(ui.w - ui.pad - d.w as f32 * k, 12.0);
-    let all = Rect::new(from.x - 6.0, from.y - 5.0, d.w as f32 * k + 12.0, d.h as f32 * k + 10.0);
+    let here = d.zone(d.pos);
+    let part = here.map_or(0, |z| d.zones[z].part);
+    let far = here.is_some_and(|z| d.zones[z].room == Room::Line);
+    let whole = far || matches!(d.site, Site::Own(..)) && d.long < 330.0;
+    let field = if whole { d.bounds } else { d.part(part, d.pos) };
+    let k = (150.0 / field.w).min(74.0 / field.h);
+    let (w, h) = (field.w * k, field.h * k);
+    let from = vec2(ui.w - ui.pad - w, 12.0);
+    let all = Rect::new(from.x - 6.0, from.y - 5.0, w + 12.0, h + 10.0);
     ui.plate(all, 7.0, fade(BACK, 0.78));
     ui.rim(all, 7.0, 0.8, fade(TEAL, 0.4));
-    for z in &d.zones {
-        let inside = z.area.contains(d.pos);
-        let a = Rect::new(from.x + z.area.x * k, from.y + z.area.y * k, z.area.w * k, z.area.h * k);
-        ui.fill(a, fade(if inside { AMBER } else { TEAL }, if inside { 0.45 } else { 0.20 }));
-        if a.w > 9.0 && a.h > 7.0 && z.door.is_some() {
-            ui.icon(z.room.icon(), vec2(a.x + a.w * 0.5, a.y + a.h * 0.5), a.h.min(a.w).min(13.0) * 0.9, fade(INK, 0.85));
+    let at = |p: Vec2| from + (p - field.point()) * k;
+    for s in &d.slabs {
+        let z = &d.zones[s.zone];
+        if !whole && (z.part != part || z.room == Room::Line || !s.bounds.overlaps(&field)) || s.shape.size().max_element() * k < 1.2 {
+            continue;
         }
+        let inside = here == Some(s.zone);
+        if s.shape.size().min_element() * k < 1.4 {
+            // Too thin to fill
+            for i in 0..16 {
+                ui.line(at(s.shape.point(i as f32 / 16.0, 0.5)), at(s.shape.point((i + 1) as f32 / 16.0, 0.5)), 1.2, fade(if inside { AMBER } else { TEAL }, 0.6));
+            }
+            continue;
+        }
+        floor(ui, &s.shape, &at, fade(if inside { AMBER } else { TEAL }, if inside { 0.45 } else if z.room.open() { 0.34 } else { 0.22 }));
     }
-    let p = from + d.pos * k;
+    for z in d.zones.iter().filter(|z| z.door.is_some() && (whole || z.part == part) && z.area.w.min(z.area.h) * k > 8.0) {
+        ui.icon(z.room.icon(), at(z.area.center()), 9.5, fade(INK, 0.85));
+    }
+    if let Some(i) = d.social.need() {
+        ui.disc(at(d.folk[i].pos), 2.2, ALERT);
+    }
+    let p = at(d.pos);
     ui.disc(p, 2.6, INK);
     ui.circle(p, 4.6, 1.0, AMBER);
 }
@@ -1370,31 +1565,43 @@ fn descent(ui: &Ui, g: &Game, left: f32, to: usize) {
     ui.text(if g.me().class().length() > 60.0 { "Lander on its way down" } else { "Final approach" }, ui.w * 0.5, ui.h - 40.0, 14.0, AMBER, Align::Center);
 }
 
-fn ground(ui: &mut Ui, g: &Game, k: &Controls, i: usize) {
+fn ground(ui: &mut Ui, g: &Game, r: &Render, k: &Controls, i: usize) {
     let Some(l) = &g.land else { return };
     let b = &g.sys.bodies[i];
     let x = ui.pad;
     // The picture runs a little ahead of the walker
-    let zoom = ui.h / if l.on_foot { 22.0 } else { 46.0 + l.vel.length() * 1.2 };
-    let mid = middle(ui) - l.vel * if l.on_foot { 0.6 } else { 0.7 } * zoom;
+    let grow = r.upscale() / ui.s;
+    let at = |p: Vec2| r.outdoors(p).map(|(q, _)| q * grow);
+    let (mid, zoom) = r.outdoors(l.pos).map_or((middle(ui), ui.h / 32.0), |(q, z)| (q * grow, z * grow));
+    if let Some(c) = &l.city { bubbles(ui, &c.social, l.pos, &|i| c.spot(i), &at) }
     // Direction and distance of what the scanner has found, and of the way back
     let mut signs: Vec<(Vec2, String, Color)> = l.found.iter().map(|t| (t.pos, t.what.name().to_string(), AMBER)).collect();
     signs.sort_by(|a, b| a.0.distance(l.pos).total_cmp(&b.0.distance(l.pos)));
     signs.truncate(5);
-    signs.push((Vec2::ZERO, "Ship".into(), TEAL));
+    // The ship stands beside the station
+    signs.push(if l.gate.is_some() { (crate::land::GATE + vec2(0.0, 12.0), "Spaceport".into(), TEAL) } else { (Vec2::ZERO, "Ship".into(), TEAL) });
     if l.on_foot {
         signs.push((l.rover, l.ride.name().into(), INK));
-    }
-    if l.gate.is_some() {
-        signs.push((crate::land::GATE, "Station".into(), TEAL));
     }
     for f in l.fray.fighters.iter().filter(|f| f.side == Side::Foe && f.pos.distance(l.pos) < 60.0).take(4) {
         signs.push((f.pos, if f.kind == crate::arms::Kind::Machine { "Machine" } else { "Raider" }.into(), ALERT));
     }
-    for (n, (p, name, c)) in signs.iter().enumerate() {
+    // The next sign in the same direction stands further out
+    let mut used: Vec<Rect> = vec![];
+    for (p, name, c) in &signs {
         let d = *p - l.pos;
         if (d * zoom).abs().cmpgt(vec2(ui.w * 0.5 - 40.0, ui.h * 0.5 - 30.0)).any() {
-            pointer(ui, mid, d.normalize_or_zero(), &format!("{name} {:.0} m", d.length()), *c, 24.0 * (n % 2) as f32 - 8.0);
+            let (label, u) = (format!("{name} {:.0} m", d.length()), d.normalize_or_zero());
+            let place = |k: i32| {
+                let further = k as f32 * 16.0 - 8.0;
+                let (q, at) = label_place(ui, mid, u, &label, further);
+                let w = ui.width(&label, 11.5) * 0.5 + 3.0;
+                (further, Rect::new(at.x - w, at.y - 7.0, w * 2.0, 14.0).combine_with(Rect::new(q.x - 8.0, q.y - 8.0, 16.0, 16.0)))
+            };
+            if let Some((further, area)) = (0..8).map(place).find(|p| used.iter().all(|r| !r.overlaps(&p.1))) {
+                used.push(area);
+                pointer(ui, mid, u, &label, *c, further);
+            }
         }
     }
 
@@ -1417,18 +1624,30 @@ fn ground(ui: &mut Ui, g: &Game, k: &Controls, i: usize) {
     message(ui, g);
 
     // Air on the left, health on the right
+    // Where one can breathe and nothing hurts, neither is worth a look
     let air = if l.biome.breathable { 1.0 } else { l.air / l.air_max.max(1.0) };
+    let calm = l.biome.breathable && l.health > 0.99;
+    if !calm {
     ui.dial(mid, RING - 14.0, 4.0, (rad(140.0), rad(220.0)), air, if air < 0.25 { ALERT } else { TEAL });
     ui.dial(mid, RING - 14.0, 4.0, (rad(40.0), rad(-40.0)), l.health, if l.health < 0.35 { ALERT } else { INK });
     for (a, t, c) in [(229.0, "AIR", TEAL), (-49.0, "SUIT", INK)] {
         let p = mid + Vec2::from_angle(rad(a)) * (RING - 14.0);
         ui.text(t, p.x, p.y, 9.0, fade(c, 0.8), Align::Center);
     }
+    }
 
     stick(ui, k, thumb(ui).stick);
     let hand = l.at_hand();
-    let main = if let Some((t, left)) = &l.work {
+    let (house, other) = (l.doorstep(), l.city.as_ref().and_then(|c| c.neighbour(l.pos)).filter(|_| l.on_foot));
+    let talks = l.city.as_ref().is_some_and(|c| c.social.meeting.is_some());
+    let main = if talks {
+        ("news", "Goodbye", AMBER, false, 1.0)
+    } else if let Some((t, left)) = &l.work {
         ("close", "Stop", AMBER, true, 1.0 - left / t.what.deed().map_or(1.0, |d| d.1))
+    } else if hand.is_none() && house.is_some() {
+        ("gate", "Enter", AMBER, true, 1.0)
+    } else if hand.is_none() && other.is_some() {
+        ("news", "Talk", AMBER, false, 1.0)
     } else {
         let (name, c) = hand.and_then(|t| t.what.deed()).map_or(("Nothing here", fade(DIM, 0.6)), |d| (d.0, AMBER));
         ("dig", name, c, false, if hand.is_some() { 1.0 } else { 0.0 })
@@ -1441,8 +1660,26 @@ fn ground(ui: &mut Ui, g: &Game, k: &Controls, i: usize) {
     let up = (l.at_ship() && l.on_foot).then_some(if l.gate.is_some() { ("gate", "Enter", AMBER, true, 1.0) } else { ("launch", "Launch", AMBER, true, 1.0) });
     let first = if fight { (l.on_foot && g.kit.arms.len() > 1).then_some(("trade", "Weapon", TEAL, false, 0.0)) } else { Some(("scan", "Scan", TEAL, l.pulse < 1.0, l.pulse / 4.0)) };
     cluster(ui, k, main, [first, ride, up]);
+    if let Some(m) = l.city.as_ref().and_then(|c| c.social.meeting.as_ref().map(|m| (m, &c.social))) {
+        return meeting(ui, m.0, m.1, false);
+    }
     if let Some(t) = hand.filter(|_| !fight) {
         ui.text(t.what.name(), mid.x, mid.y - 46.0, 14.0, AMBER, Align::Center);
+    } else if let Some((t, p)) = house.filter(|_| !fight).and_then(|t| at(l.door(&t).0).map(|p| (t, p))) {
+        // The sign beside the door
+        let kind = crate::indoors::House::of(t.id);
+        let floors = kind.floors(t.id);
+        let text = if floors > 1 { format!("{}, {floors} floors", kind.name()) } else { kind.name().to_string() };
+        let w = ui.width(&text, 12.5) + 32.0;
+        let b = Rect::new((p.x - w * 0.5).clamp(8.0, ui.w - w - 8.0), (p.y - 58.0).max(70.0), w, 20.0);
+        ui.plate(b, 5.0, fade(BACK, 0.9));
+        ui.rim(b, 5.0, 1.0, fade(AMBER, 0.7));
+        ui.icon(kind.icon(), vec2(b.x + 13.0, b.y + 10.0), 14.0, INK);
+        ui.text(&text, b.x + 24.0, b.y + 10.0, 12.5, INK, Align::Left);
+    }
+    if l.balk > 0.0 {
+        let t = if l.on_foot { "Too deep to wade" } else { "Too deep for these wheels" };
+        ui.text(t, mid.x, mid.y + 52.0, 13.0, fade(ALERT, l.balk.min(1.0)), Align::Center);
     }
 }
 
@@ -1644,4 +1881,19 @@ pub fn story(ui: &mut Ui, g: &mut Game) -> bool {
         g.answer(i);
     }
     true
+}
+
+impl Controls {
+    /// The device over everything else, and what it was asked to do.
+    pub fn device(&mut self, ui: &mut Ui, g: &mut Game, dt: f32) -> Action {
+        match self.gear.show(ui, g, dt) {
+            Some(o) => self.obey(g, o),
+            None => Action::None,
+        }
+    }
+}
+impl Screen {
+    pub fn icon(self) -> &'static str {
+        match self { Screen::Watch => "watch", Screen::Phone => "comms", Screen::Tablet => "tablet", Screen::Computer => "computers" }
+    }
 }

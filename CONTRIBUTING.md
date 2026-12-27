@@ -34,7 +34,7 @@ The build steps are in the [README](README.md#build). The rules of the code are 
 
 - Game rules and drawing stay apart, so that the rules can be tested. A new rule comes with a test.
 - Real astronomy stays real. Give a source for new facts, and mark what is invented.
-- Keep the screen open: new commands go into the Hub wheel.
+- Keep the screen open: new commands go to the devices (`orders` in `src/hud.rs`).
 - Old saved games must still load.
 - It has to run on a phone with 3 GB of RAM.
 

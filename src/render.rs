@@ -194,6 +194,10 @@ impl Render {
     pub fn upscale(&self) -> f32 {
         screen_height() / self.size.y
     }
+    /// Place on the canvas of a point on the ground, and pixels for each metre.
+    pub fn outdoors(&self, p: Vec2) -> Option<(Vec2, f32)> {
+        self.ground.as_ref().map(|g| ((p - g.lens.0) * g.lens.1 + self.size * 0.5, g.lens.1))
+    }
     /// Place on the canvas of a point in the rooms around the player.
     pub fn indoors(&self, p: Vec2) -> Option<Vec2> {
         self.hall.as_ref().map(|h| h.at(self, p))
@@ -380,9 +384,9 @@ impl Render {
         // Inside the ship the bow is always on the right
         let inside = g.deck.as_ref().is_some_and(|d| matches!(d.site, Site::Own(..)));
         let heading = if inside { Vec2::X } else { me.vel.normalize_or_zero() };
-        let flow = heading * if g.mode == Mode::Cruise { 40.0 + (g.cruise as f32).max(1.0).ln() * 26.0 } else { speed * 0.12 };
+        let flow = heading * if g.mode == Mode::Cruise { 40.0 + (g.cruise as f32).max(1.0).ln() * 26.0 } else if g.mode == Mode::Roam { ((g.cruise as f32 / 400.0).max(1.0).ln() * 34.0).max(speed * 0.12) } else { speed * 0.12 };
         self.scroll += flow * dt;
-        self.streak = if g.mode == Mode::Cruise { flow } else { Vec2::ZERO };
+        self.streak = if matches!(g.mode, Mode::Cruise | Mode::Roam) { flow } else { Vec2::ZERO };
 
         // The origin is at the top left, both on the canvas and on the screen
         set_camera(&Camera2D { target: self.size * 0.5, zoom: 2.0 / self.size, render_target: self.target.clone(), ..Default::default() });
@@ -456,8 +460,9 @@ impl Render {
             }
         };
         let Some(biome) = g.below(i) else { return };
-        if !self.ground.as_ref().is_some_and(|g| g.fits(&biome)) {
-            self.ground = Some(Box::new(Ground::new(&biome, &self.quality)));
+        let lives = crate::galaxy::inhabited(&g.galaxy.stars[g.here], &g.sys.bodies, i);
+        if !self.ground.as_ref().is_some_and(|g| g.fits(&biome, lives)) {
+            self.ground = Some(Box::new(Ground::new(&biome, lives, &self.quality)));
         }
         if let Some(g) = &mut self.ground {
             g.load();
@@ -507,8 +512,8 @@ impl Render {
         Rect::new(r.x * self.fine, r.y * self.fine, r.w * self.fine, r.h * self.fine)
     }
 
-    /// Radius on the canvas of a ball whose edge is seen under an angle with sine `s`. Low above a planet it fills a side
-    /// of the screen, and far away it shrinks to a point.
+    /// Radius on the canvas of a ball whose edge is seen under an angle with sine `s`. Low above a planet it is wider than
+    /// the screen, and far away it shrinks to a point.
     fn apparent(&self, s: f64) -> f32 {
         let s = s.clamp(0.0, 0.9999);
         self.size.y * (1.15 * s / ((1.0 - s * s).sqrt() + 0.25)) as f32
@@ -527,16 +532,18 @@ impl Render {
             _ if b.is_station() && far < 60_000.0 => real,
             _ => {
                 let unit_ = match b.kind { Kind::Star(c) if c.is_hole() => 10.0, Kind::Star(_) => 5.0, Kind::Station(..) => 0.0, _ => 1.6 } * unit;
-                let seen = self.apparent(b.radius / far);
-                // A world is never larger than a globe at the edge of the view, however low the ship flies: space stays
-                // open, and the globe still grows on the way down. Collapsed stars are what one comes to see.
-                let most = self.size.y * match b.kind { Kind::Star(c) if c.is_compact() => f32::INFINITY, Kind::Star(_) => 0.12, _ => 0.115 };
-                let r = if most.is_finite() && self.aside == 0.0 { most * seen / (seen + most) } else { seen }.max(unit_);
+                // As in the real world, everything grows with every kilometre that the ship comes closer: a point from
+                // afar, and in a low orbit a wall of land and cloud that is wider than the view.
+                let r = self.apparent(b.radius / far).max(unit_);
                 let u = (d / far).as_vec2();
-                // Above the ship it keeps clear of the lines about the target
-                let rim = (u * vec2(self.size.x * 0.34, self.size.y * if u.y < 0.0 { 0.285 } else { 0.36 })).length();
+                // What is far away stands further out, clear of the lines about the target
+                let depth = ((far / 1.0e9).log10() / 4.0).clamp(0.0, 1.0) as f32;
+                let rim = (u * vec2(self.size.x * (0.31 + 0.09 * depth), self.size.y * if u.y < 0.0 { 0.27 + 0.03 * depth } else { 0.34 + 0.05 * depth })).length();
+                // The edge of a large globe keeps out of the ring of gauges around the ship
+                let big = ((r / self.size.y - 0.12) / 0.8).clamp(0.0, 1.0);
+                let gap = self.size.y * (0.13 + 0.15 * big * big * (3.0 - 2.0 * big));
                 let mid = self.size * vec2(0.5 + self.aside, 0.5);
-                (mid + u * rim.max(r + self.size.y * 0.13), r)
+                (mid + u * rim.max(r + gap), r)
             }
         }
     }
@@ -699,8 +706,9 @@ impl Render {
         let b = &g.sys.bodies[to];
         let t = 1.0 - (left / crate::land::DESCENT).clamp(0.0, 1.0);
         let (h, mid) = (self.size.y, self.size * 0.5);
-        let r = h * (0.75 + 9.0 * t.powi(3));
-        self.planet(b, vec2(mid.x, h * (1.22 - 0.72 * t) + r * (1.0 - t) * 0.35), r, light_from(g, b));
+        // It begins as large as it was seen from orbit
+        let r = h * (1.7 + 9.0 * t.powi(3));
+        self.planet(b, vec2(mid.x, h * (0.80 - 0.30 * t) + r * (1.0 - t * t)), r, light_from(g, b));
         let air = physics::air(b, 0.0) > 0.0;
         let me = g.me();
         let tall = h * (0.16 - 0.06 * t);
@@ -839,11 +847,12 @@ impl Render {
             _ => {}
         }
         let pulse = 1.0 + 0.012 * (self.time * 1.7).sin();
-        self.sprite(art::GLOW, at, Vec2::splat(r * 8.0 * pulse), 0.0, light(c, 0.40));
+        // The glare of a star that fills the view must not wash everything out
+        self.sprite(art::GLOW, at, Vec2::splat(r * 2.0 + (r * 6.0).min(self.size.y * 0.9) * pulse), 0.0, light(c, 0.40));
         self.sprite(self.cells.corona, at, Vec2::splat(r * 2.0 / art::CORONA), self.time * 0.008, light(c, 0.75));
         self.sprite(self.cells.corona, at, Vec2::splat(r * 1.9 / art::CORONA), 2.0 - self.time * 0.006, light(c, 0.35));
         self.surface(b, at, r, self.time * 0.01, c);
-        self.sprite(art::GLOW, at, Vec2::splat(r * 2.6), 0.0, light(c, 0.25));
+        self.sprite(art::GLOW, at, Vec2::splat(r * 2.6), 0.0, light(c, 0.25 * (1.0 - r / self.size.y).clamp(0.25, 1.0)));
     }
 
     /// Things that float around a station: beacons, a satellite, lost cargo, and wrecks where it is dangerous.
@@ -873,7 +882,7 @@ impl Render {
     /// About every third system has a comet on a long ellipse. Its tails always point away from the star.
     fn comet(&self, g: &Game) {
         let seed = g.galaxy.stars[g.here].seed;
-        if g.mode != Mode::Cruise || seed % 3 != 1 {
+        if !matches!(g.mode, Mode::Cruise | Mode::Roam) || seed % 3 != 1 {
             return;
         }
         // Kepler's equation, solved by a few steps, so that it hurries past the star
@@ -996,7 +1005,7 @@ impl Render {
 
     fn ships(&mut self, g: &Game, dt: f32) {
         let unit = self.size.y / 720.0;
-        let cruise = g.mode == Mode::Cruise;
+        let cruise = matches!(g.mode, Mode::Cruise | Mode::Roam);
         let hidden = matches!(g.mode, Mode::Dead(_) | Mode::Docked(_));
         let mine = g.me().spec().length;
         self.shots(g);

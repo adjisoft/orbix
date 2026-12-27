@@ -4,7 +4,7 @@ A 2D space sim: fly, trade, fight and explore a Milky Way with real stars and co
 
 Written in Rust with [macroquad](https://github.com/not-fl3/macroquad). The APK is built without Gradle.
 
-**Status:** prototype 0.5.1. Feedback from phones is still thin: one screenshot of version 0.3.0 (about 59 FPS near Pluto on a 1600x720 screen) and no "Phone test" report yet.
+**Status:** prototype 0.7.0. Feedback from phones is still thin: screenshots and a video of 0.3.0 to 0.6.0, and no "Phone test" report yet. Version 0.7.0 has not been tried on a phone.
 
 **Free for noncommercial use.** The full source is public, and you may play, study, change and share it, but not sell it or use it commercially. See [Licence](#licence).
 
@@ -35,7 +35,7 @@ The APK needs a JDK, the Android SDK (platform and build tools) and the NDK. The
 
 ## Four maps
 
-All of them are under **Hub, Maps**; the tabs at the top switch between them.
+All of them are under **Maps** on the watch and the other devices; the tabs at the top switch between them.
 
 - **Galaxy** (M): stars, constellations, nebulae, jump range and details of each system.
 - **System** (N): orbits in an even or a true scale, plus a list of bodies. **Travel** starts a journey there.
@@ -48,11 +48,26 @@ All of them are under **Hub, Maps**; the tabs at the top switch between them.
 - **Unknown world:** the map stays empty until the ship surveys it from orbit or the pilot goes down. Five finds in one region complete its ground survey. Data on life, minerals and metals sells at stations.
 - **Invented:** future populations, the texts about cities, all land stations and the names of regions outside the Solar System.
 
+## Devices
+
+The round button at the edge of the screen opens what the pilot carries; keyboard: G.
+
+- **Watch** on the wrist, **phone** and **tablet:** each has tiles to change to the other two, and the button remembers the last one. **Computer:** the screen in the cockpit, while the pilot is at the helm. Each starts up with an animation of its own.
+- All of them have the commands for the place where the pilot is, and the same apps, laid out for their size.
+- **Inbox:** letters from harbours, news, tips and requests. **Messages:** a thread with every contact; choose what to write. **Calls:** ring somebody, or be rung.
+- **Contacts:** talk to people in stations, ships and towns, and ask for their address. Whether they give it depends on their character and on how well they know the pilot. The bond goes from Enemy to Close friend; favours, gifts and good manners raise it, standing in the way lowers it.
+- Not everybody is there all the time. Contacts are **nearby**, **online** or **offline** with the time when they were last seen. Whoever is offline answers when they come back.
+- **Games:** Merge (fuse elements), Tether (a snake of containers), Breaker (asteroids and a paddle), Circuit (switch off the relays), Touchdown (land softly) and Swarm (drones). The last two need the computer or an arcade machine.
+
 ## Journeys inside a system
 
 Choose a destination, tap **Travel**, and the ship flies by itself for about 15 to 80 seconds, depending on the distance. **Time** speeds it up 3 or 10 times; **Wait** runs at 40 times until the ship arrives or something happens. A notice and a sound announce the arrival.
 
-Meanwhile the ship is seen from above with all its rooms: cockpit, reactor, hold, corridors, cabins, galley, clinic and more, depending on its class. Rocks, pirates, signals, stellar flares or breakdowns may come up, each with several choices. Rooms can be damaged, burn or leak. A damaged reactor slows the ship. Tap the room and then **Send crew**, or use **Hub, Repair** to send everybody; the pilot can also repair by standing there.
+Meanwhile the ship is seen from above with all its rooms: cockpit, reactor, hold, corridors, cabins, galley, clinic and more, depending on its class. Rocks, pirates, signals, stellar flares or breakdowns may come up, each with several choices. Rooms can be damaged, burn or leak. A damaged reactor slows the ship. Tap the room and then **Send crew**, or use **Repair** to send everybody; the pilot can also repair by standing there.
+
+## Free flight
+
+**Free flight** switches the drive on without a destination. The pilot steers, and the speed follows the distance to the nearest world: slow beside a planet, very fast between them. The world grows in front of the ship and shrinks behind it. The sensors pick up signals on the way (wrecks, convoys, calls for help, pirates in hiding, rich rocks, beacons, strange things); leave the drive near one of them to see what it is, or beside a planet or station to go there. Journeys by timer still exist for those who only want to arrive.
 
 ## Weapons, armour and vehicles
 
@@ -66,8 +81,9 @@ Sold in the **Armoury** of every station, used on board and on the ground. Pirat
 
 Distances, radii, masses and speeds use metres, seconds and astronomical units (scale 1:1). Earth has a radius of 6371 km and is 1 AU from the Sun; one low orbit takes about an hour and a half, so time can be sped up (Tab). Deliberately unreal:
 
-- In normal flight, planets and stars are drawn as small globes in their true direction and never cover the screen. Their distance, gravity and orbits stay real. Black holes and neutron stars have no such limit.
+- Planets and stars grow as the ship comes nearer and shrink as it leaves, in their true direction. The size on the screen follows the real distance, but on a curve that is gentler than in nature: from close by, a real planet would fill the whole view. Distance, gravity and orbits stay real.
 - Small ships, stations and space suits are drawn larger than life where they would be too small to see.
+- The rooms of a drone are three times and those of a fighter 1.6 times as large as the hull allows, because nobody could stand in them otherwise. All other ships and all stations have their true size inside. People inside are drawn a third larger than life.
 - Fast travel and interstellar jumps are invented technology.
 - The asteroid belt is far denser than the real one. The distance from Proxima to Alpha Centauri is compressed.
 
@@ -94,11 +110,24 @@ Ten classes, each with a design for three factions: drone (6 m), fighter (18 m),
 
 ## Walking inside stations and ships
 
-After docking, the pilot gets out and walks through the station, seen from above: the hangar with the ship in it, corridors, market, workshop, shipyard, outfitting, crew lounge, mission office and harbour office. Services open at their desk, or directly from the **Hub** wheel. The plan comes from the seed of the station, the kind of port and the faction that owns it. Ships longer than 40 m wait outside the glass.
+After docking, the pilot gets out and walks through the station, seen from above: the hangar with the ship in it, streets, market, workshop, shipyard, outfitting, crew lounge, mission office and harbour office. Services open at their desk, or directly from the watch.
 
+- **Shapes:** the core of a station is a ring, two rings, twin rings, a spiral, a snowflake, a star or a crescent, round or with straight sides. It comes from the seed of the station, the kind of port and the faction that owns it.
+- **True size:** tram lines lead from the core to districts with gardens, farms, homes, cafes and observatories, at the distance that the station really measures (up to 2.3 km from the middle). Keep walking on a tram line to ride it, or pick a room on the **Rooms** map.
+- **Ships up to 40 m** stand inside the hangar in their true size, and nobody walks over them. Longer ones float outside the glass, full length, at the end of a boarding tube.
+- **Industry:** halls with moving conveyor belts, presses, robot arms that weld and lift, furnaces, columns, vats and pumps, and farms with rows under lamps. People work at the machines.
+- **Character:** every human and every augmented person has one of twelve tempers, made from their seed: hot-headed, grumpy, shy, nosy, cheerful, dreaming, joking, worried and so on. It decides how fast they walk, how long they wait when the pilot blocks their way and what they say then, how much they talk, and when they are online. Machines ask twice and stay calm.
+- **People** sit, work, walk, greet the pilot, chat with each other, pass on rumours and get into small scenes. Stand next to somebody and use the large button to talk: ask for news or about themselves. An orange "!" marks people who need help. Rumours about prices, ships on their way and dangerous stars come from the state of the galaxy; tall tales are tall tales.
 - **Travelling stations:** 42 capital ships and titans carry a port of their own and jump to the next system after every hour of play. The galaxy and system maps show their timetable. The pilot can ride along (Passage).
-- **Land stations:** they stand in inhabited regions. A gate in the hangar leads out (**Hub, Outside**) to the town or the wilderness around it.
-- **Your own ship:** every class has rooms, from four in a drone to a long row in a titan. The ship keeps flying on autopilot, and danger calls the pilot back to the helm.
+- **Land stations:** they stand in inhabited regions. A gate in the hangar leads out (**Outside**) to the town around it. Every region with a land station has one.
+- **Your own ship:** every class has rooms, laid out inside the true outline of its hull: along a spine, around a ring, on slanted wings or like a ladder. In the largest ones trams run from bow to stern. The ship keeps flying on autopilot, and danger calls the pilot back to the helm.
+
+## Towns
+
+- Streets with lanes, pavements, crossings and traffic lights, on a grid or on avenues with round or angled roads around the landing field. Twelve kinds of buildings, parks, kiosks and chargers. The plans are invented; they do not show the real streets of a city.
+- **Traffic:** cars, trucks and buses keep to their lanes, stop at red and brake for people. Whoever stands in the road hears the horn, then the driver. Flying cars cross above the roofs.
+- **People, robots and delivery carts** walk on the pavements, wait for green, step aside, chat and can be talked to like the people in stations.
+- **Buildings can be entered:** walk to a door and tap **Enter**. Inside are flats, shops, arcades, offices, factories, robot works, refineries, vertical farms, clinics, laboratories or depots, with one to nine floors. Rooms and furniture come from the seed of the building, so it is the same at every visit. The shops in towns have nothing to sell yet; trade happens in the stations.
 
 ## Landing
 
@@ -121,22 +150,23 @@ The formulas are in `src/physics.rs`; `ship.rs` and `game.rs` apply them.
 |---|---|---|
 | Steer | Drag on the left half | A, D |
 | Throttle | The arc around the left stick | W, S |
-| Command wheel | Hub | G |
+| Watch, phone, tablet, computer | The round button with the device | G |
+| Free flight | Free flight | O |
 | Fire, boost | Fire, Boost | Space, Shift |
 | Lock on to a ship | Target, or tap the ship | T |
-| Flight assist | Hub, Assist | Z |
+| Flight assist | Device, Assist | Z |
 | Travel, jump, leave (Drop) | Orange button | F |
-| Dock | Dock button near a station, or Hub | E |
+| Dock | Dock button near a station, or device | E |
 | Indoors: walk, use a desk | Left stick, the large button or its card | A, D, W, S, Space |
-| Walk in your own ship | Hub, Walk | B |
-| Power to shield, engines, weapons | Hub, inner ring | 1, 2, 3 |
-| Hail by radio, answer | Hub, Hail; Answer | H, Y |
+| Walk in your own ship | Device, Walk | B |
+| Power to shield, engines, weapons | Device | 1, 2, 3 |
+| Hail by radio, answer | Device, Hail; Answer | H, Y |
 | Land, take off | Land on, Launch buttons | L |
 | Orbit figures | Tap the small disc at the top right | |
-| Speed up time | Hub, Time | Tab |
-| Ship computer | Hub, Ship | C |
-| System map, galaxy map | Hub, System or Galaxy | N, M |
-| On the ground: use, scan, vehicle | Buttons on the right | Space, Q, R |
+| Speed up time | Device, Time | Tab |
+| Ship computer | Device, Ship | C |
+| System map, galaxy map | Device, Maps | N, M |
+| On the ground: use, talk, enter; scan; vehicle | Buttons on the right | Space; Q; R |
 | Zoom the map | Pinch, or the + and - buttons | Mouse wheel |
 | Performance panel | Tap the FPS number | F3 |
 
@@ -155,7 +185,14 @@ The formulas are in `src/physics.rs`; `ship.rs` and `game.rs` apply them.
 | `src/regions.rs`, `world.rs` | Regions of planets; region map, room plans and armoury |
 | `src/arms.rs` | Weapons, armour, vehicles and fights on foot |
 | `src/land.rs`, `ground.rs` | Rules of planet surfaces; how they are drawn |
-| `src/deck.rs`, `hall.rs` | Interiors of stations and ships: plan, people, walking; how they are drawn |
+| `src/plan.rs`, `shape.rs` | Plans of stations and ships; the shapes that they are made of |
+| `src/deck.rs`, `hall.rs` | Interiors: walking, seats, ways on foot; how they are drawn |
+| `src/social.rs`, `talk.rs` | What people inside do and say; their words |
+| `src/mind.rs`, `contacts.rs` | Character of people; contacts, letters, messages, calls |
+| `src/device.rs`, `arcade.rs` | Watch, phone, tablet and computer; the rules of their games |
+| `src/roam.rs` | Free flight and its signals |
+| `src/city.rs`, `streets.rs` | Traffic and people of towns; how they are drawn |
+| `src/indoors.rs`, `machines.rs` | Buildings of towns and industrial halls; machines that move |
 | `src/save.rs` | Saved games |
 | `src/art.rs`, `render.rs` | Unpacking of pictures and drawing of the world |
 | `src/app.rs`, `hud.rs`, `menu.rs`, `ui.rs` | Screens, controls, HUD and menus |
@@ -172,6 +209,7 @@ All pictures and tracks were made for Orbix by code. Their sizes and rules are i
 | Stations and more icons (Cairo) | `tools/ports/build.sh` |
 | Planet surfaces (Cairo) | `tools/ground/build.sh` |
 | Floors, furniture, people from above (Cairo) | `tools/deck/build.sh` |
+| Cars, flyers, street furniture, machines (Cairo) | `python3 tools/city/city.py` |
 | Small ships in a large size for the hangar | `cd tools/fleet && python3 large.py NAME ...` |
 | Portrait parts | `tools/people/build.sh` |
 | Basic icons, small objects, app icon (Cairo) | `tools/craft/build.sh` |
@@ -182,7 +220,7 @@ All pictures and tracks were made for Orbix by code. Their sizes and rules are i
 | Star catalogue | `python3 tools/catalog.py <folder with HYG and d3-celestial data>` |
 | Licence texts of the Rust crates | `python3 tools/licenses.py` |
 
-These files are written by the tools, so do not edit them by hand: `src/atlas.rs`, `src/sky.rs`, `src/soil.rs`, `src/decks.rs`, `src/portrait_parts.rs`, `assets/deck.png`, `assets/deck/`, `assets/hull/`, `assets/people.png`, `assets/things.png`, `assets/atlas.png`, `assets/icons.png`, `assets/sky/`, `assets/stars.txt`, `assets/figures.txt` and `assets/licenses/rust-crates.txt`.
+These files are written by the tools, so do not edit them by hand: `src/atlas.rs`, `src/sky.rs`, `src/soil.rs`, `src/decks.rs`, `src/portrait_parts.rs`, `assets/deck.png`, `assets/deck/`, `assets/hull/`, `assets/people.png`, `assets/things.png`, `assets/town.png`, `assets/city.png`, `assets/atlas.png`, `assets/icons.png`, `assets/sky/`, `assets/stars.txt`, `assets/figures.txt` and `assets/licenses/rust-crates.txt`.
 
 ## Next
 

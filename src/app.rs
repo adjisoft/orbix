@@ -67,11 +67,14 @@ pub async fn run() {
     let mut game = loaded.unwrap_or_else(|| Game::start(if tour.is_some() { 1 } else { miniquad::date::now().to_bits() }));
     let mut screen = Screen::Title;
     let mut controls = Controls::default();
+    controls.gear = crate::device::Gear::load();
+    controls.gear.quiet = tour.is_some();
     controls.throttle = 1.0;
     let mut station = Station::default();
     let mut meter = Meter::default();
     let mut stats = false;
     let mut cpu = 0.0;
+    let mut later = Action::None;
 
     loop {
         let real = get_frame_time();
@@ -95,6 +98,7 @@ pub async fn run() {
                 if !panel && ui.tapped(fps_place(&ui)) || is_key_pressed(KeyCode::F3) {
                     stats = !stats;
                 }
+                let mut asked = Action::None;
                 // The world waits for the answer to a story
                 let waits = game.life.story.is_some() || game.life.tale.is_some() || game.incident.is_some();
                 render.near = controls.near;
@@ -109,6 +113,11 @@ pub async fn run() {
                     if !menu::docked(&game) || matches!(was, Mode::Docked(a) if game.mode != Mode::Docked(a)) {
                         station.open = false;
                     }
+                    asked = action;
+                }
+                // The computer may have been asked in the last frame
+                let action = if asked == Action::None { std::mem::replace(&mut later, Action::None) } else { asked };
+                {
                     match action {
                         Action::Nav => next = Some(Screen::System(SystemView::new(&game))),
                         Action::Map => next = Some(Screen::Galaxy(Box::new(Map::new(&game)))),
@@ -125,8 +134,8 @@ pub async fn run() {
                 }
                 // The throttle follows the new way of flying
                 match (was, game.mode) {
-                    (Mode::Cruise | Mode::Docked(_) | Mode::Surface(_) | Mode::Trek(_), Mode::Normal) => controls.throttle = 0.5,
-                    (a, Mode::Cruise) if a != Mode::Cruise => controls.throttle = 1.0,
+                    (Mode::Cruise | Mode::Roam | Mode::Docked(_) | Mode::Surface(_) | Mode::Trek(_), Mode::Normal) => controls.throttle = 0.5,
+                    (a, b @ (Mode::Cruise | Mode::Roam)) if a != b => controls.throttle = 1.0,
                     _ => {}
                 }
                 let events = std::mem::take(&mut game.events);
@@ -159,9 +168,11 @@ pub async fn run() {
                     }
                 } else {
                     hud::draw(&mut ui, &mut game, &render, &controls);
-                    if game.mode == Mode::Normal && !waits && !controls.wheel {
+                    if game.mode == Mode::Normal && !waits && !controls.gear.open {
                         hud::radio(&mut ui, &mut game);
                     }
+                    if !waits && matches!(game.mode, Mode::Dead(_) | Mode::Hyper { .. } | Mode::Descent { .. }) { controls.gear.open = false }
+                    if !waits { later = controls.device(&mut ui, &mut game, dt) }
                 }
                 if !hud::story(&mut ui, &mut game) && !hud::incident(&mut ui, &mut game) {
                     hud::banner(&mut ui, &mut game);

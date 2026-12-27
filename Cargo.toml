@@ -1,6 +1,6 @@
 [package]
 name = "orbix"
-version = "0.5.1"
+version = "0.7.0"
 edition = "2021"
 description = "Orbix, a 2D space sim: trade, fight and explore a procedural galaxy."
 license-file = "LICENSE"
@@ -38,6 +38,6 @@ panic = "abort"
 # Read by scripts/build-apk.sh
 [package.metadata.apk]
 package = "com.orbix.game"
-version_code = 7
+version_code = 9
 min_sdk = 24
 target_sdk = 36

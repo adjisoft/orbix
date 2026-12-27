@@ -4,19 +4,22 @@
 
 use crate::arms::{raider, Arm, Armor, Field, Fighter, Fray, Kind as Who, Side, Vehicle};
 use crate::career::Data;
+use crate::city::{City, Guest, Net};
 use crate::economy::good_index;
 use crate::fit::Module;
 use crate::galaxy::{low_orbit, World};
 use crate::game::{Event, Game, Input, Mode};
-use crate::kinds::{Grade, Tech};
+use crate::kinds::{Faction, Grade, Hull, Tech};
 use crate::missions::Find;
 use crate::people::Role;
 use crate::regions::{regions, Ground, Region};
 use crate::physics::G;
 use crate::rng::{derive, fbm, Rng};
+use crate::shape::dent;
 use crate::ship::wrap;
 use macroquad::math::{vec2, IVec2, Vec2};
 use std::collections::HashSet;
+use std::f32::consts::{PI, TAU};
 
 /// Blocks of a town, streets included. Metres.
 pub const BLOCK: f32 = 46.0;
@@ -66,7 +69,7 @@ pub fn terrain(world: World, look: &str, seed: u64, region: Option<&Region>) -> 
         }
         Ground::Plain => {}
         Ground::Desert if green => (b.name, b.soils, b.water, b.lush, b.haze, b.wind) = ("Hot desert", ["dunes", "sand", "gravel", "dust"], None, 0.1, [0.55, 0.45, 0.32], 0.7),
-        Ground::Desert => b.name = "Dust desert",
+        Ground::Desert => (b.name, b.water) = ("Dust desert", None),
         Ground::Ice => {
             (b.name, b.soils, b.lush) = ("Ice field", ["snow", "ice", "gravel", "crystal"], 0.05);
             (b.light, b.stone) = ([0.86, 0.94, 1.0], [0.62, 0.70, 0.78]);
@@ -80,6 +83,13 @@ pub fn terrain(world: World, look: &str, seed: u64, region: Option<&Region>) -> 
         Ground::Crater => (b.name, b.scars) = ("Crater floor", 4.0),
         Ground::Volcano if world != World::Lava => (b.name, b.soils, b.lush) = ("Lava field", ["basalt", "ash", "gravel", b.soils[0]], 0.1),
         Ground::Volcano => {}
+    }
+    // Wherever a spaceport stands, streets and houses have grown around it
+    if r.port.is_some() {
+        (b.town, b.scars, b.fog) = (true, 0.0, b.fog * 0.6);
+        b.lush = b.lush.min(0.4);
+        b.name = if r.people >= 1.0e6 { "City" } else { "Settlement" };
+        b.water = b.water.map(|w| (w.0, w.1.min(0.42)));
     }
     b
 }
@@ -109,11 +119,11 @@ pub fn biome(world: World, look: &str, seed: u64) -> Biome {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum What { Stone, Boulder, Crater, Plant, Vein, Vent, Growth, Bones, Pod, Debris, Wreck, Ruin, Monolith, Circle, Camp, Mine, Lab, Lode, House }
+pub enum What { Stone, Boulder, Crater, Plant, Vein, Vent, Growth, Bones, Pod, Debris, Wreck, Ruin, Monolith, Circle, Camp, Mine, Lab, Lode, House, Kiosk, Planter, Sign, Charger }
 
 impl What {
     pub fn name(self) -> &'static str {
-        ["Stone", "Boulder", "Crater", "Plant", "Mineral vein", "Vent", "Unknown life", "Fossil", "Supply pod", "Debris", "Wreck", "Ruin", "Monolith", "Stone circle", "Settlement", "Drill site", "Research station", "Metal lode", "House"][self as usize]
+        ["Stone", "Boulder", "Crater", "Plant", "Mineral vein", "Vent", "Unknown life", "Fossil", "Supply pod", "Debris", "Wreck", "Ruin", "Monolith", "Stone circle", "Settlement", "Drill site", "Research station", "Metal lode", "House", "Kiosk", "Planter", "Sign", "Charging post"][self as usize]
     }
     /// What the pilot can do here, and for how many seconds.
     pub fn deed(self) -> Option<(&'static str, f32)> {
@@ -136,8 +146,160 @@ pub struct Thing {
     pub id: u64, pub what: What, pub pos: Vec2,
     /// Width in metres, and turn.
     pub size: f32, pub turn: f32,
-    /// Picture without its number, see `ground.rs`.
+    /// Number of its picture, from 0.
     pub look: u8,
+}
+
+impl Thing {
+    /// The picture in things.png.
+    pub fn picture(&self) -> String {
+        let n = self.look + 1;
+        match self.what {
+            What::Stone => format!("rock{n}"),
+            What::Boulder => format!("boulder{n}"),
+            What::Crater => format!("crater{n}"),
+            What::Plant | What::Growth => format!("flora{n}"),
+            What::Vein => format!("crystal{n}"),
+            What::Vent => format!("vent{n}"),
+            What::Bones => "bones1".into(),
+            What::Pod => "pod1".into(),
+            What::Debris | What::Lode => format!("debris{n}"),
+            What::Wreck => format!("wreck{n}"),
+            What::Ruin => format!("ruin{n}"),
+            What::Monolith => "monolith".into(),
+            What::Circle => "obelisk_ring".into(),
+            What::Camp => "camp".into(),
+            What::Mine => "mine".into(),
+            What::Lab => "lab".into(),
+            What::House => String::new(),
+            What::Kiosk => "kiosk".into(),
+            What::Planter => "planter".into(),
+            What::Sign => "sign".into(),
+            What::Charger => "charger".into(),
+        }
+    }
+    /// Width of its picture in metres, which has some air around the thing.
+    pub fn canvas(&self) -> f32 {
+        self.size * match self.what { What::Stone => 1.35, What::Boulder => 1.25, What::Crater => 2.2, What::Vein => 1.5, What::Vent => 1.35, What::Plant | What::Growth => if self.look == 5 { 1.3 } else { 1.5 }, What::Bones => 1.1, What::Pod => 1.5, What::Debris | What::Lode => 1.2, What::Wreck => 1.3, What::Ruin => 1.35, What::Monolith => 2.5, What::Circle => 1.5, _ => 1.4 }
+    }
+    /// Whether it belongs to a street; its picture is in the sheet of the city.
+    pub fn street(&self) -> bool {
+        matches!(self.what, What::Kiosk | What::Planter | What::Sign | What::Charger)
+    }
+    /// How far the picture is turned. Light falls from the upper left in every picture, so nothing may turn far.
+    pub fn lean(&self) -> f32 {
+        if self.what == What::House || self.street() { self.turn } else { (self.turn / PI - 1.0) * 0.32 }
+    }
+}
+
+/// Discs in the way within a picture, see `tools/ground/solids.py`.
+fn discs(picture: &str) -> &'static [(f32, f32, f32)] {
+    crate::soil::SOLID.iter().find(|s| s.0 == picture).map_or(&[], |s| s.1)
+}
+
+/// Something that one cannot walk through: a disc, or a box that may be turned. Vehicles climb over what is not `high`.
+#[derive(Clone, Copy, Debug)]
+struct Solid { at: Vec2, half: Vec2, turn: f32, round: bool, high: bool }
+
+/// The walls of a building, by its picture: middle and half size of each part, and whether it is round. In the units of
+/// `tools/ground/town.py`, which are `HOUSE` of the size of the building.
+fn walls(look: u8) -> Vec<(Vec2, Vec2, bool)> {
+    let disc = |x: f32, y: f32, r: f32| (vec2(x, y), Vec2::splat(r), true);
+    let cube = |x: f32, y: f32, w: f32, h: f32| (vec2(x, y), vec2(w, h), false);
+    let round = |n: i32, first: f32, last: f32, far: f32, r: f32| (0..n).map(move |i| { let p = Vec2::from_angle(first + (last - first) * i as f32 / (n - 1) as f32) * far; (p, Vec2::splat(r), true) });
+    match look {
+        0..=3 => vec![cube(0.0, 0.0, 0.64, 0.64)],
+        4 => vec![disc(0.0, 0.0, 0.62)],
+        5 => vec![disc(0.0, 0.0, 0.58)],
+        6 => vec![cube(-0.38, 0.0, 0.22, 0.6), cube(0.0, 0.36, 0.6, 0.22)],
+        7 => round(11, -2.1, 2.1, 0.48, 0.15).chain([disc(-0.16, 0.0, 0.15)]).collect(),
+        8 => vec![cube(0.0, 0.0, 0.61, 0.2), cube(0.0, 0.0, 0.2, 0.61)],
+        9 => round(6, -PI / 2.0, PI * 1.5, 0.45, 0.12).chain([disc(0.0, 0.0, 0.40)]).collect(),
+        10 => round(4, -PI / 2.0, PI * 1.5, 0.36, 0.16).chain([disc(0.0, 0.0, 0.32)]).collect(),
+        11 => vec![disc(0.0, 0.0, 0.46), disc(0.28, 0.0, 0.36), disc(-0.25, 0.0, 0.34)],
+        12 => vec![cube(0.0, 0.0, 0.6, 0.6)],
+        13 => vec![disc(0.0, 0.0, 0.61)],
+        14 => vec![cube(-0.18, -0.10, 0.42, 0.50), disc(0.46, -0.44, 0.12), disc(0.46, -0.14, 0.12), disc(0.46, 0.16, 0.12), cube(-0.06, 0.52, 0.54, 0.075)],
+        _ => vec![cube(0.0, 0.0, 0.58, 0.58)],
+    }
+}
+/// One unit of `walls` as a part of the size of a house.
+const HOUSE: f32 = 0.65;
+
+/// How the streets of a town run: a grid, or avenues from the landing field outwards with roads around it, either round or
+/// with straight sides from one avenue to the next.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Town { pub avenues: u8, pub straight: bool, pub lean: f32 }
+
+/// The first road around the landing field, and the last one.
+pub const INNER: f32 = 56.0;
+pub const ROADS: i32 = 18;
+
+impl Town {
+    pub const GRID: Town = Town { avenues: 0, straight: false, lean: 0.0 };
+    pub fn new(site: u64) -> Town {
+        let mut r = Rng(derive(site, 31));
+        match r.below(4) {
+            0 => Town::GRID,
+            1 => Town { avenues: 6 + r.below(3) as u8, straight: true, lean: r.angle() },
+            _ => Town { avenues: 5 + r.below(4) as u8, straight: false, lean: r.angle() },
+        }
+    }
+    /// How far a road that lies `d` metres from the middle, measured straight to its side, reaches in some direction.
+    pub fn reach(&self, d: f32, a: f32) -> f32 {
+        if self.straight { let n = self.avenues; d / (PI / n as f32).cos() * dent(n, self.lean, a) } else { d }
+    }
+    /// The road around the middle with some number.
+    pub fn road(n: i32) -> f32 {
+        INNER + n as f32 * BLOCK
+    }
+    /// Metres to the middle of the nearest street.
+    pub fn street(&self, p: Vec2) -> f32 {
+        let line = |c: f32| (c - (c / BLOCK).round() * BLOCK).abs();
+        if self.avenues == 0 {
+            return line(p.x).min(line(p.y));
+        }
+        let (far, a) = (p.length(), p.to_angle());
+        let d = far / self.reach(1.0, a);
+        let ring = (d - Town::road(((d - INNER) / BLOCK).round().clamp(0.0, ROADS as f32) as i32)).abs();
+        let one = TAU / self.avenues as f32;
+        let off = (a - self.lean + one * 0.5).rem_euclid(one) - one * 0.5;
+        if d < INNER || d > Town::road(ROADS) || off.abs() > 1.5 { ring } else { ring.min((off.sin() * far).abs()) }
+    }
+    /// The building plots between two corners: place, and the way that they face.
+    fn plots(&self, low: Vec2, high: Vec2) -> Vec<(IVec2, Vec2, f32)> {
+        let inside = |p: Vec2| p.x >= low.x && p.y >= low.y && p.x <= high.x && p.y <= high.y;
+        if self.avenues == 0 {
+            let (a, b) = (square(low, BLOCK), square(high, BLOCK));
+            return (a.y..=b.y).flat_map(|y| (a.x..=b.x).map(move |x| IVec2::new(x, y))).map(|c| (c, (c.as_vec2() + 0.5) * BLOCK, 0.0)).collect();
+        }
+        let mid = (low + high) * 0.5;
+        let more = low.distance(high) * 0.5;
+        let one = TAU / self.avenues as f32;
+        let mut v = vec![];
+        for ring in 0..ROADS {
+            let d = Town::road(ring) + BLOCK * 0.5;
+            if d > mid.length() + more || self.reach(d, self.lean) < mid.length() - more {
+                continue;
+            }
+            // Between two avenues
+            let long = if self.straight { 2.0 * d * (one * 0.5).tan() } else { d * one };
+            let n = ((long - 14.0) / 38.0) as i32;
+            for side in 0..self.avenues as i32 {
+                let a = self.lean + (side as f32 + 0.5) * one;
+                for k in 0..n {
+                    let t = ((k as f32 + 0.5) / n as f32 - 0.5) * (long - 14.0);
+                    let (p, face) = if self.straight { let u = Vec2::from_angle(a); (u * d + u.perp() * t, a) } else { (Vec2::from_angle(a + t / d) * d, a + t / d) };
+                    if inside(p) {
+                        // The light in the pictures comes from one side, so they turn no more than half a corner
+                        let q = PI / 2.0;
+                        v.push((IVec2::new(ring * 64 + side, k), p, (face + q * 0.5).rem_euclid(q) - q * 0.5));
+                    }
+                }
+            }
+        }
+        v
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -159,8 +321,12 @@ pub struct Land {
     roused: HashSet<u64>,
     /// How dangerous people here are, 0 to 3, and whether nobody rules at all.
     pub danger: u8,
-    /// Everything nearby that one cannot walk through: place, half width, and whether it is square.
-    solids: Vec<(Vec2, f32, bool)>,
+    /// Everything nearby that one cannot walk through.
+    solids: Vec<Solid>,
+    /// How the streets of a town run.
+    pub plan: Town,
+    /// Metres from the landing field to where the houses become fewer.
+    pub spread: f32,
     seen: Vec2,
     pub biome: Biome,
     /// Gravity in g.
@@ -184,7 +350,16 @@ pub struct Land {
     pub pulse: f32,
     pub work: Option<(Thing, f32)>,
     pub time: f32,
+    /// Fades after deep water has stopped the pilot, for a warning on the screen.
+    pub balk: f32,
+    /// The ship or lander on the pad: class, people who built it, and length. One cannot walk through it.
+    pub craft: Option<(Hull, Faction, f32)>,
+    /// Traffic and people, where somebody lives.
+    pub city: Option<Box<City>>,
 }
+
+/// Deeper water than this stops people and wheels.
+pub const WADE: f32 = 0.25;
 
 fn square(p: Vec2, size: f32) -> IVec2 {
     (p / size).floor().as_ivec2()
@@ -195,7 +370,7 @@ fn key(site: u64, c: IVec2, n: u64) -> u64 {
 
 impl Land {
     pub fn new(body: usize, site: u64, biome: Biome, pull: f32, air: f32) -> Land {
-        let mut l = Land { body, region: 0, rich: [0.4; 3], road: false, gate: None, ride: Vehicle::Rover, fray: Fray::default(), party: vec![], roused: HashSet::new(), danger: 0, solids: vec![], seen: Vec2::splat(1.0e9), site, biome, pull, pos: vec2(3.0, 15.0), vel: Vec2::ZERO, face: 1.57, steps: 0.0, on_foot: true, rover: vec2(-7.0, 18.0), rover_face: -0.6, air, air_max: air, health: 1.0, taken: HashSet::new(), found: vec![], pulse: 99.0, work: None, time: 0.0 };
+        let mut l = Land { body, region: 0, rich: [0.4; 3], road: false, gate: None, ride: Vehicle::Rover, fray: Fray::default(), party: vec![], roused: HashSet::new(), danger: 0, solids: vec![], spread: 350.0, plan: if biome.town { Town::new(site) } else { Town::GRID }, seen: Vec2::splat(1.0e9), site, biome, pull, pos: vec2(3.0, 15.0), vel: Vec2::ZERO, face: 1.57, steps: 0.0, on_foot: true, rover: vec2(-7.0, 18.0), rover_face: -0.6, air, air_max: air, health: 1.0, taken: HashSet::new(), found: vec![], pulse: 99.0, work: None, time: 0.0, balk: 0.0, craft: None, city: None };
         // Nobody lands in a lake
         for n in 0..40 {
             if !l.wet(Vec2::ZERO) && !l.wet(l.pos) && !l.wet(l.rover) {
@@ -226,10 +401,27 @@ impl Land {
         let level = 0.31 + 0.42 * cover;
         let deep = (level - fbm(q.x + 700.0, q.y + 700.0, 4, self.seed() ^ 0x55)) * 8.0;
         // The road crosses water on a bank of earth
-        if self.road { deep.min((p.y.abs() - 7.0) * 0.12) } else { deep }
+        if self.road { return deep.min((p.y.abs() - 7.0) * 0.12) }
+        // Streets run over dams, and so does the edge of the landing field
+        if self.biome.town { deep.min((self.plan.street(p) - 9.5) * 0.12).min(((p.length() - 44.0) * 0.12).max(-1.0)) } else { deep }
     }
     pub fn wet(&self, p: Vec2) -> bool {
         self.depth(p) > 0.0
+    }
+    /// Where a step from `from` to `to` ends that must not lead into deep water: along the shore if need be. `None` if it
+    /// cannot be taken at all.
+    fn shore(&self, from: Vec2, to: Vec2, floats: bool) -> Option<Vec2> {
+        let here = self.depth(from);
+        let fits = |p: Vec2| { let d = self.depth(p); floats || d <= WADE || d <= here };
+        if fits(to) {
+            return Some(to);
+        }
+        // Towards the shallow side
+        let e = 0.8;
+        let slope = vec2(self.depth(from + vec2(e, 0.0)) - self.depth(from - vec2(e, 0.0)), self.depth(from + vec2(0.0, e)) - self.depth(from - vec2(0.0, e))).normalize_or_zero();
+        let go = to - from;
+        let along = go - slope * go.dot(slope);
+        [from + along - slope * along.length() * 0.15, from + along * 0.5 - slope * along.length() * 0.3].into_iter().find(|p| p.distance(from) > 1e-4 && fits(*p) && self.push(*p, 0.4, false) == Vec2::ZERO)
     }
 
     /// Stones, craters and plants of one square.
@@ -286,7 +478,8 @@ impl Land {
         ];
         let mut roll = r.unit() * table.iter().map(|t| t.1).sum::<f32>();
         let (what, _, size, looks) = table.into_iter().find(|t| { roll -= t.1; roll < 0.0 })?;
-        ((if self.road { pos.y.abs() > 8.0 + size * 0.6 } else { far > 50.0 + size }) && !self.wet(pos)).then(|| Thing { id: r.next(), what, pos, size: size * r.range(0.9, 1.15), turn: r.angle(), look: r.below(looks) as u8 })
+        let clear = !self.biome.town || self.plan.street(pos) > size * 0.6 + 7.5;
+        (clear && (if self.road { pos.y.abs() > 8.0 + size * 0.6 } else { far > 50.0 + size }) && !self.wet(pos)).then(|| Thing { id: r.next(), what, pos, size: size * r.range(0.9, 1.15), turn: r.angle(), look: r.below(looks) as u8 })
     }
     /// Everything between two corners, places of interest last.
     pub fn things(&self, low: Vec2, high: Vec2) -> Vec<Thing> {
@@ -301,8 +494,8 @@ impl Land {
         if self.biome.town {
             near.extend(self.houses(low - 30.0, high + 30.0));
             // Streets are swept
-            let street = |c: f32| (c - (c / BLOCK).round() * BLOCK).abs() < 7.0;
-            v.retain(|t| t.what == What::Plant && !street(t.pos.x) && !street(t.pos.y));
+            v.retain(|t| t.what == What::Plant && self.plan.street(t.pos) > 7.6 && (self.road || t.pos.length() > 44.0));
+            near.extend(self.yards(low - 10.0, high + 10.0));
         }
         // Loose stones do not lie inside buildings
         v.retain(|t| !near.iter().any(|s| s.pos.distance(t.pos) < s.size * 0.42));
@@ -310,14 +503,78 @@ impl Land {
         v.extend(near);
         v
     }
-    /// Buildings of a town: one on nearly every block, fewer towards the edge, none beside the pad.
+    /// Buildings of a town: one on nearly every plot, fewer towards the edge, none beside the pad.
     pub fn houses(&self, low: Vec2, high: Vec2) -> Vec<Thing> {
-        let (a, b) = (square(low, BLOCK), square(high, BLOCK));
-        (a.y..=b.y).flat_map(|y| (a.x..=b.x).map(move |x| IVec2::new(x, y))).filter_map(|c| {
+        let taken = self.specials(low - 40.0, high + 40.0);
+        self.plan.plots(low, high).into_iter().filter_map(|(c, pos, turn)| {
             let mut r = Rng(key(self.site, c, 7));
-            let pos = (c.as_vec2() + 0.5) * BLOCK;
-            ((self.road || pos.length() > 62.0) && r.chance(1.0 - pos.length() / 900.0) && !self.wet(pos)).then(|| Thing { id: r.next(), what: What::House, pos, size: r.range(28.0, 35.0), turn: r.below(4) as f32 * std::f32::consts::FRAC_PI_2, look: r.below(4) as u8 })
+            let far = pos.length();
+            let t = (self.road || far > 62.0) && r.chance(1.0 - if self.road { 0.0 } else { (far - self.spread).max(0.0) / (self.spread * 1.6) }) && !self.wet(pos) && !self.green(c);
+            t.then(|| Thing { id: r.next(), what: What::House, pos, size: r.range(26.5, 31.0), turn, look: r.below(16) as u8 }).filter(|t| !taken.iter().any(|s| s.pos.distance(pos) < (s.size + t.size) * 0.45))
         }).collect()
+    }
+    /// One plot in nine stays green.
+    fn green(&self, c: IVec2) -> bool {
+        key(self.site, c, 8) % 9 == 0
+    }
+    /// The plots between two corners: number of the place, middle, turn and whether it is a park. For the paving.
+    pub fn plazas(&self, low: Vec2, high: Vec2) -> Vec<(u64, Vec2, f32, bool)> {
+        self.plan.plots(low, high).into_iter().filter(|(_, p, _)| self.road || p.length() > 62.0).map(|(c, p, turn)| (key(self.site, c, 9), p, turn, self.green(c))).collect()
+    }
+    /// What stands on the pavements in front of the buildings, and the trees of the parks.
+    fn yards(&self, low: Vec2, high: Vec2) -> Vec<Thing> {
+        let mut v = vec![];
+        for (c, mid, turn) in self.plan.plots(low, high) {
+            if !self.road && mid.length() < 62.0 { continue }
+            let mut r = Rng(key(self.site, c, 10));
+            for side in 0..4 {
+                let u = Vec2::from_angle(turn + side as f32 * PI / 2.0);
+                let mut used: Vec<f32> = vec![];
+                for _ in 0..1 + r.below(3) {
+                    let (out, along) = (r.range(14.2, 15.4), r.range(-12.0, 12.0));
+                    let (what, size) = r.pick(&[(What::Planter, 5.0), (What::Planter, 5.0), (What::Kiosk, 5.0), (What::Sign, 7.0), (What::Charger, 1.6), (What::Charger, 1.6)]);
+                    let pos = mid + u * out + u.perp() * along;
+                    let (id, look) = (r.next(), r.below(4) as u8);
+                    // Free pavement on one side, free walls on the other, and the way to the door stays open
+                    if used.iter().all(|k| (k - along).abs() > 7.0) && along.abs() > 4.2 && (7.6..9.6).contains(&self.plan.street(pos)) && !self.wet(pos) {
+                        used.push(along);
+                        v.push(Thing { id, what, pos, size, turn: wrap(turn + side as f32 * PI / 2.0 - PI / 2.0), look });
+                    }
+                }
+            }
+            if self.green(c) && self.biome.plant.is_some() {
+                for _ in 0..9 {
+                    let pos = mid + vec2(r.range(-11.0, 11.0), r.range(-11.0, 11.0));
+                    let t = Thing { id: r.next(), what: What::Plant, pos, size: r.range(2.0, 5.0), turn: r.angle(), look: (key(self.site, c, 11) % 6) as u8 };
+                    if v.iter().all(|o: &Thing| o.pos.distance(pos) > (o.size + t.size) * 0.5) && !self.wet(pos) { v.push(t) }
+                }
+            }
+        }
+        v
+    }
+    /// The door of a building, on the side of the nearest street, and the way out of it.
+    pub fn door(&self, h: &Thing) -> (Vec2, Vec2) {
+        let side = |k: i32| Vec2::from_angle(h.turn + k as f32 * PI / 2.0);
+        let u = (0..4).map(side).min_by(|a, b| self.plan.street(h.pos + *a * 21.0).total_cmp(&self.plan.street(h.pos + *b * 21.0))).unwrap_or(Vec2::X);
+        let (parts, out) = (walls(h.look), Vec2::from_angle(-h.turn).rotate(u));
+        let inside = |p: Vec2| parts.iter().any(|(at, half, round)| if *round { p.distance(*at) < half.x } else { (p - *at).abs().cmplt(*half).all() });
+        let t = (0..90).rev().map(|n| n as f32 * 0.01).find(|t| inside(out * *t)).unwrap_or(0.6);
+        (h.pos + u * t * h.size * HOUSE, u)
+    }
+    /// The building whose door the pilot stands at.
+    pub fn doorstep(&self) -> Option<Thing> {
+        if !self.on_foot || !self.biome.town || self.city.is_none() { return None }
+        let near = |t: &Thing| { let (p, u) = self.door(t); (p + u * 0.9).distance(self.pos) };
+        self.houses(self.pos - 24.0, self.pos + 24.0).into_iter().filter(|t| near(t) < 3.6).min_by(|a, b| near(a).total_cmp(&near(b)))
+    }
+    /// The pilot as the people here see them.
+    fn guest(&self) -> Guest {
+        Guest { pos: self.pos, vel: self.vel, half: if self.on_foot { 0.4 } else { self.ride.half() }, foot: self.on_foot }
+    }
+    /// Fills the streets, or the one road of a journey, with life.
+    pub fn populate(&mut self, faction: Faction) {
+        let net = Net { plan: self.plan, road: self.road, town: self.biome.town };
+        self.city = Some(Box::new(City::new(net, faction, self.site, self.guest())));
     }
     /// Collects what cannot be walked through around the pilot.
     fn look_around(&mut self) {
@@ -325,28 +582,87 @@ impl Land {
             return;
         }
         self.seen = self.pos;
-        self.solids = self.things(self.pos - 48.0, self.pos + 48.0).iter().filter_map(|t| Some((t.pos, match t.what {
-            What::Boulder => t.size * 0.36, What::Stone if t.size > 1.5 => t.size * 0.32, What::Monolith => t.size * 0.18, What::Wreck => t.size * 0.17, What::House => t.size * 0.43, _ => return None,
-        }, t.what == What::House))).collect();
-        if self.gate.is_some() {
-            self.solids.push((GATE, 9.0, true));
+        self.solids.clear();
+        for t in self.things(self.pos - 60.0, self.pos + 60.0) {
+            if t.what == What::House {
+                let k = t.size * HOUSE;
+                self.solids.extend(walls(t.look).into_iter().map(|(at, half, round)| Solid { at: t.pos + Vec2::from_angle(t.turn).rotate(at) * k, half: half * k, turn: t.turn, round, high: true }));
+                continue;
+            }
+            // Pebbles and small plants are stepped over
+            if matches!(t.what, What::Stone if t.size < 1.2) {
+                continue;
+            }
+            let (k, u) = (t.canvas() * 0.5, Vec2::from_angle(t.lean()));
+            let high = matches!(t.what, What::Camp | What::Mine | What::Lab | What::Monolith | What::Wreck | What::Kiosk | What::Planter | What::Sign | What::Charger);
+            for &(x, y, r) in discs(&t.picture()) {
+                self.solids.push(Solid { at: t.pos + u.rotate(vec2(x, y)) * k, half: Vec2::splat(r * k), turn: 0.0, round: true, high });
+            }
         }
+        if !self.road {
+            self.solids.extend(self.parked());
+        }
+        if self.gate.is_some() {
+            // The upper part is the building, the lower one the porch with its lights
+            let k = 13.0;
+            for (at, half) in [(vec2(0.0, -0.13), vec2(0.69, 0.53)), (vec2(0.0, 0.47), vec2(0.36, 0.14))] {
+                self.solids.push(Solid { at: GATE + at * k, half: half * k, turn: 0.0, round: false, high: true });
+            }
+        }
+    }
+    /// The ship on the pad with its wings, or the lander of a large one.
+    fn parked(&self) -> Vec<Solid> {
+        let Some((hull, faction, long)) = self.craft else { return vec![] };
+        if long <= 60.0 {
+            // It stands with its bow to the south
+            let span = &crate::decks::SPANS[hull as usize * 3 + faction as usize];
+            let (half, step) = (long * 0.5, long / 64.0);
+            return span.iter().enumerate().filter(|(_, s)| s.0 + s.1 > 0.02).map(|(i, &(l, r))| {
+                // The left side of the ship lies to the east
+                Solid { at: vec2((l - r) * 0.5 * half, half - (i as f32 + 0.5) * step), half: vec2((l + r) * 0.5 * half, step * 0.5), turn: 0.0, round: false, high: true }
+            }).collect();
+        }
+        discs(["lander_human", "lander_augmented", "lander_synthetic"][faction as usize]).iter().map(|&(x, y, r)| Solid { at: vec2(x, y) * 8.0, half: Vec2::splat(r * 8.0), turn: 0.0, round: true, high: true }).collect()
+    }
+    /// The nearest free place for somebody of this width, looking outwards in circles.
+    fn beside(&self, p: Vec2, body: f32) -> Vec2 {
+        for ring in 0..40 {
+            for k in 0..16 {
+                let q = p + Vec2::from_angle(k as f32 * TAU / 16.0) * ring as f32 * 0.7;
+                if self.depth(q) < WADE && self.push(q, body, false) == Vec2::ZERO {
+                    return q;
+                }
+            }
+        }
+        p
+    }
+    /// Puts the ship on the pad, and the pilot and the vehicle beside it.
+    pub fn park(&mut self, hull: Hull, faction: Faction, long: f32) {
+        self.craft = Some((hull, faction, long));
+        self.seen = Vec2::splat(1.0e9);
+        self.look_around();
+        self.rover = self.beside(self.rover, self.ride.half() + 1.6);
+        self.pos = self.beside(self.pos, 0.8);
     }
     /// How deep a body of some width sticks in something solid, as a push out of it.
     fn push(&self, p: Vec2, body: f32, climbs: bool) -> Vec2 {
-        let mut out = Vec2::ZERO;
-        for (at, half, wide) in &self.solids {
-            let d = p - *at;
-            if *wide {
-                let deep = Vec2::splat(half + body) - d.abs();
-                if deep.min_element() > 0.0 {
-                    out += if deep.x < deep.y { vec2(deep.x * d.x.signum(), 0.0) } else { vec2(0.0, deep.y * d.y.signum()) };
+        let mut q = p;
+        for s in &self.solids {
+            let d = q - s.at;
+            if s.round {
+                if (s.high || !climbs) && d.length() < s.half.x + body {
+                    q += d.normalize_or(Vec2::X) * (s.half.x + body - d.length());
                 }
-            } else if !climbs && d.length() < half + body {
-                out += d.normalize_or(Vec2::X) * (half + body - d.length());
+            } else {
+                let u = Vec2::from_angle(s.turn);
+                let d = vec2(d.dot(u), d.dot(u.perp()));
+                let deep = s.half + body - d.abs();
+                if deep.min_element() > 0.0 {
+                    q += u.rotate(if deep.x < deep.y { vec2(deep.x * d.x.signum(), 0.0) } else { vec2(0.0, deep.y * d.y.signum()) });
+                }
             }
         }
-        out
+        q - p
     }
     pub fn specials(&self, low: Vec2, high: Vec2) -> Vec<Thing> {
         let (a, b) = (square(low, FIELD), square(high, FIELD));
@@ -358,7 +674,7 @@ impl Land {
         self.specials(self.pos - 40.0, self.pos + 40.0).into_iter().filter(|t| t.what.deed().is_some() && near(t) < if self.on_foot { 3.5 } else { 6.0 }).min_by(|a, b| near(a).total_cmp(&near(b)))
     }
     pub fn at_ship(&self) -> bool {
-        self.pos.length() < 17.0 || self.gate.is_some() && self.pos.distance(GATE + vec2(0.0, 10.0)) < 7.0
+        self.craft.map_or(17.0, |c| if c.2 <= 60.0 { c.2 * 0.5 + 4.0 } else { 17.0 }).max(17.0) > self.pos.length() || self.gate.is_some() && self.pos.distance(GATE + vec2(0.0, 10.0)) < 7.0
     }
     pub fn at_rover(&self) -> bool {
         self.pos.distance(self.rover) < 6.0
@@ -392,7 +708,7 @@ pub const GATE: Vec2 = Vec2::new(0.0, -34.0);
 
 impl Field for Land {
     fn free(&self, p: Vec2) -> bool {
-        self.depth(p) < 0.25 && self.push(p, 0.35, false) == Vec2::ZERO
+        self.depth(p) < WADE && self.push(p, 0.35, false) == Vec2::ZERO
     }
     fn open(&self, p: Vec2) -> bool {
         self.push(p, 0.0, false) == Vec2::ZERO
@@ -515,8 +831,10 @@ impl Game {
         let mut land = Land::new(i, site, terrain(world, b.look, b.seed, place), pull, self.me().spec().air);
         (land.region, land.gate, land.ride) = (region, gate, self.kit.ride);
         land.rich = place.map_or([0.4; 3], |p| p.rich);
+        land.spread = place.map_or(200.0, |p| 110.0 + 90.0 * (p.people.max(1.0) / 1.0e4).log10() as f32).clamp(100.0, 420.0);
         // Nobody lies in wait on worlds where everybody lives
         land.danger = if star.con.is_empty() && b.name == "Earth" { 0 } else { star.danger.max(1) };
+        land.park(self.me().class(), self.me().faction(), self.me().spec().length);
         let mut r = Rng(derive(site, 77));
         let mut team: Vec<_> = self.life.crew.officers.iter().collect();
         team.sort_by_key(|p| match p.role { Role::Security => 0, Role::Gunner => 1, Role::Science => 2, _ => 3 });
@@ -526,11 +844,18 @@ impl Game {
             f.look = 1 + (p.seed % 3) as u8;
             land.fray.fighters.push(f);
         }
+        if land.biome.town { land.populate(b.faction) }
         self.land = Some(Box::new(land));
         self.mode = Mode::Surface(i);
+        self.chatter();
     }
     /// From the hall of a land station through the gate.
     pub fn go_out(&mut self) {
+        if let Mode::Surface(_) = self.mode {
+            // Out of a house, back into the street
+            self.deck = None;
+            return;
+        }
         let Mode::Docked(port) = self.mode else { return };
         let b = &self.sys.bodies[port];
         if !b.is_ground() {
@@ -599,6 +924,9 @@ impl Game {
         let Some(mut scene) = self.land.take() else { return Err("There is no road") };
         scene.fray = Fray::default();
         (scene.road, scene.on_foot, scene.pos, scene.face) = (true, false, vec2(-400.0, 0.0), 0.0);
+        // A street lies along the way, whatever the plan of the town is
+        (scene.plan, scene.craft, scene.city) = (Town::GRID, None, None);
+        if crate::galaxy::inhabited(&self.galaxy.stars[self.here], &self.sys.bodies, body) { scene.populate(self.sys.bodies[body].faction) }
         self.trek = Some(Trek { body, from, to, left: span, span, fast: false, km, scene });
         self.mode = Mode::Trek(body);
         self.say(format!("The {} leaves for {}", self.kit.ride.name().to_lowercase(), all[to].name));
@@ -613,12 +941,14 @@ impl Game {
         let l = &mut t.scene;
         l.time += dt;
         let speed = l.ride.speed() * if t.fast { 1.6 } else { 1.0 };
-        let y = |x: f32| 2.2 * (x * 0.021).sin() + 1.1 * (x * 0.053).sin();
+        let y = |x: f32| if l.city.is_some() { crate::city::LANE + 0.18 * (x * 0.03).sin() } else { 2.2 * (x * 0.021).sin() + 1.1 * (x * 0.053).sin() };
         let x = l.pos.x + speed * dt;
         let next = vec2(x, y(x));
         (l.vel, l.face) = (vec2(speed, 0.0), vec2(8.0, y(x + 8.0) - next.y).to_angle());
         l.steps += next.distance(l.pos);
         l.pos = next;
+        let guest = l.guest();
+        if let Some(c) = &mut l.city { c.step(guest, false, dt) }
         (l.rover, l.rover_face) = (l.pos, l.face);
         if t.left > 0.0 {
             self.trek = Some(t);
@@ -663,33 +993,49 @@ impl Game {
             // It turns only while it moves, except for tracks and cushions
             let roll = l.vel.length() / top;
             if push > 0.1 {
-                l.face = wrap(l.face + wrap(turn - l.face).clamp(-1.0, 1.0) * (if ride == Vehicle::Rover { 0.5 } else { 1.3 } + 1.6 * roll) * dt);
+                l.face = wrap(l.face + wrap(turn - l.face).clamp(-1.0, 1.0) * (if ride == Vehicle::Rover { 1.2 } else { 1.7 } + 1.2 * roll) * dt);
             }
             let ahead = Vec2::from_angle(l.face);
-            let facing = wrap(turn - l.face).cos().max(0.15);
-            let want = ahead * top * push * facing * slow;
+            // Whoever wants to go back backs up while turning, so that nobody gets stuck at a shore or a wall
+            let facing = wrap(turn - l.face).cos();
+            let want = ahead * top * push * if facing < -0.15 { facing * 0.35 } else { facing.max(0.12) } * slow;
             l.vel += (want - l.vel) * (1.0 - (-dt * grip).exp());
         }
         if l.vel.length() < 0.02 {
             l.vel = Vec2::ZERO;
         }
-        let mut next = l.pos + l.vel * dt;
         // What is too big to step over pushes back; so does deep water
         let body = if l.on_foot { 0.4 } else { ride.half() };
-        let out = l.push(next, body, !l.on_foot && ride.climbs());
-        if out != Vec2::ZERO {
-            next += out;
-            l.vel *= 0.9;
+        let climbs = !l.on_foot && ride.climbs();
+        let mut next = l.pos;
+        // In small steps, or a fast vehicle would jump over a thin wall
+        let n = (l.vel.length() * dt / 0.4).ceil().clamp(1.0, 12.0);
+        for _ in 0..n as i32 {
+            let to = next + l.vel * dt / n;
+            // Cars and people first, so that nobody is pushed into a wall
+            let soft = l.city.as_ref().map_or(Vec2::ZERO, |c| c.push(to, if l.on_foot { 0.3 } else { body }));
+            let out = soft + l.push(to + soft, body, climbs);
+            if out != Vec2::ZERO {
+                // Along the wall, not against it
+                let wall = out.normalize_or_zero();
+                let into = l.vel.dot(wall);
+                if into < 0.0 { l.vel -= wall * into; }
+            }
+            let to = to + out;
+            next = match l.shore(next, to, !l.on_foot && ride.floats()) {
+                Some(p) => p,
+                None => { l.vel *= 0.2; l.balk = 1.0; next }
+            };
         }
-        if l.depth(next) > 0.25 && (l.on_foot || !ride.floats()) && l.depth(next) > l.depth(l.pos) {
-            next = l.pos;
-            l.vel *= -0.2;
-        }
+        l.balk = (l.balk - dt).max(0.0);
         l.steps += next.distance(l.pos);
         l.pos = next;
         if !l.on_foot {
             (l.rover, l.rover_face) = (l.pos, l.face);
         }
+
+        let (guest, alarm) = (l.guest(), l.fray.foes() > 0);
+        if let Some(c) = &mut l.city { c.step(guest, alarm, dt) }
 
         // Air and health
         if l.at_ship() {
@@ -753,6 +1099,7 @@ impl Game {
         if l.health <= 0.0 {
             // The ship sends its drones out
             (l.pos, l.rover, l.vel, l.on_foot, l.health, l.air, l.work) = (vec2(3.0, 15.0), vec2(-7.0, 18.0), Vec2::ZERO, true, 0.5, l.air_max * 0.5, None);
+            if let Some((hull, faction, long)) = l.craft { l.park(hull, faction, long) }
             l.fray.fighters.retain(|f| f.side == Side::Friend);
             l.fray.shots.clear();
             self.credits = (self.credits - 400).max(0);
@@ -772,7 +1119,12 @@ impl Game {
                 }
             }
         }
+        let deeds = l.city.as_mut().map_or(vec![], |c| std::mem::take(&mut c.social.deeds));
         self.land = Some(l);
+        if !deeds.is_empty() {
+            self.remember(deeds);
+            self.introduce();
+        }
         if let Some(t) = done {
             self.harvest(t);
         }
@@ -797,7 +1149,7 @@ impl Game {
         if !l.on_foot {
             let side = Vec2::from_angle(l.face).perp() * 2.6;
             l.on_foot = true;
-            l.pos += side;
+            l.pos = l.beside(l.pos + side, 0.45);
             l.vel = Vec2::ZERO;
             for (n, mut f) in std::mem::take(&mut l.party).into_iter().enumerate() {
                 f.pos = l.pos - side * (2.0 + 0.3 * n as f32);

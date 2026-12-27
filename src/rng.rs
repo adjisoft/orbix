@@ -1,6 +1,6 @@
 //! Seeded random numbers (splitmix64) and smooth noise. The same seed always gives the same galaxy.
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Rng(pub u64);
 
 pub fn mix(mut z: u64) -> u64 {

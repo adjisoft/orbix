@@ -56,6 +56,9 @@ pub fn encode(g: &Game) -> String {
     ] {
         out += &format!("{key}={value}\n");
     }
+    for (key, value) in g.book.encode(|i| star(i).to_string()) {
+        out += &format!("{key}={value}\n");
+    }
     for line in &life.journal {
         out += &format!("note={line}\n");
     }
@@ -136,6 +139,7 @@ pub fn decode(s: &str) -> Option<Game> {
         let n = |i: usize| f.get(i)?.parse::<usize>().ok();
         Some(((find(&g, f.first()?)?, n(1)?, n(2)?), [n(3)?.min(99) as u8, n(4)?.min(99) as u8, n(5)?.min(99) as u8]))
     }).collect();
+    g.book = crate::contacts::Book::decode(s.lines().filter_map(|l| l.split_once('=')), g.time, |n| find(&g, n));
     g.life.journal = s.lines().filter_map(|l| l.strip_prefix("note=")).map(String::from).collect();
     g.place(system, dock);
     debug_assert!(dock.is_none() || matches!(g.mode, Mode::Docked(_)));

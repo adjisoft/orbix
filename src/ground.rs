@@ -8,10 +8,11 @@ use crate::land::{Biome, Land, Thing, What};
 use crate::perf::Quality;
 use crate::render::{ink, light, repeat, upload, Render};
 use crate::rng::derive;
+use crate::streets::View;
 use crate::arms::{Kind, Side, Vehicle};
 use crate::hall::{bar, flashes, held, wear};
 use crate::game::Mode;
-use crate::land::{BLOCK, GATE};
+use crate::land::{Town, BLOCK, GATE, INNER, ROADS};
 use macroquad::prelude::*;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
@@ -62,9 +63,16 @@ const TILE: f32 = 40.0;
 
 pub struct Ground {
     look: [&'static str; 4],
+    /// Whether there are houses, and whether anybody lives on this world.
+    lives: (bool, bool),
     rx: Option<Receiver<(&'static str, usize, Vec<u8>)>>,
     soils: Vec<(&'static str, Texture2D)>,
-    things: Option<(Texture2D, f32)>,
+    pub(crate) things: Option<(Texture2D, f32)>,
+    /// Vehicles and street furniture, and people in their own clothes.
+    pub(crate) city: Option<(Texture2D, f32)>,
+    pub(crate) people: Option<(Texture2D, f32)>,
+    /// The buildings of a town.
+    pub(crate) town: Option<(Texture2D, f32)>,
     material: Material,
     /// The net over the ground: first corner, distance between the corners, and shares of soil and depth of water in each.
     net: (IVec2, IVec2, f32, Vec<([f32; 4], f32)>),
@@ -72,61 +80,38 @@ pub struct Ground {
     /// Stands for the country around a land station while the pilot is inside.
     yard: Option<Box<Land>>,
     prints: Vec<(Vec2, f32, bool)>,
+    trail: (u64, bool),
     walked: f32,
     puffs: Vec<(Vec2, Vec2, f32)>,
     view: f32,
-    time: f32,
-}
-
-fn picture_of(t: &Thing) -> String {
-    let n = t.look + 1;
-    match t.what {
-        What::Stone => format!("rock{n}"),
-        What::Boulder => format!("boulder{n}"),
-        What::Crater => format!("crater{n}"),
-        What::Plant | What::Growth => format!("flora{n}"),
-        What::Vein => format!("crystal{n}"),
-        What::Vent => format!("vent{n}"),
-        What::Bones => "bones1".into(),
-        What::Pod => "pod1".into(),
-        What::Debris => format!("debris{n}"),
-        What::Wreck => format!("wreck{n}"),
-        What::Ruin => format!("ruin{n}"),
-        What::Monolith => "monolith".into(),
-        What::Circle => "obelisk_ring".into(),
-        What::Camp => "camp".into(),
-        What::Mine => "mine".into(),
-        What::Lab => "lab".into(),
-        What::Lode => format!("debris{n}"),
-        What::House => format!("house{n}"),
-    }
-}
-
-/// How much wider the picture is than the thing in it.
-fn margin(t: &Thing) -> f32 {
-    match t.what { What::Stone => 1.35, What::Boulder => 1.25, What::Crater => 2.2, What::Vein => 1.5, What::Vent => 1.35, What::Plant | What::Growth => if t.look == 5 { 1.3 } else { 1.5 }, What::Bones => 1.1, What::Pod => 1.5, What::Debris | What::Lode => 1.2, What::House => 0.914, What::Wreck => 1.3, What::Ruin => 1.35, What::Monolith => 2.5, What::Circle => 1.5, _ => 1.4 }
+    /// The camera of the last picture: its middle, and pixels for each metre.
+    pub(crate) lens: (Vec2, f32),
+    pub(crate) time: f32,
 }
 
 impl Ground {
-    pub fn new(b: &Biome, q: &Quality) -> Ground {
+    pub fn new(b: &Biome, lives: bool, q: &Quality) -> Ground {
         let (tx, rx) = channel();
         let look = b.soils;
         let (fine, sheet) = if q.atlas > 1024 { (1024, 2048) } else { (512, 1024) };
-        let wet = b.water.is_some();
+        let (wet, town) = (b.water.is_some(), b.town);
         // The pictures are unpacked while the ship is still coming down
         std::thread::spawn(move || {
             let send = |name: &'static str, p: Option<(usize, Vec<u8>)>| p.is_none_or(|(n, px)| tx.send((name, n, px)).is_ok());
             let _ = look.iter().all(|n| send(n, art::soil(n, fine)))
                 && send("things", Some(art::things(sheet)))
+                && (!town || send("town", Some(art::town(sheet / 2))))
+                && (!lives || send("city", Some(art::city(sheet))))
+                && (!(lives && town) || send("people", Some(art::props(sheet))))
                 && ["fog", "cloud", "flakes", "water", "shore"].iter().filter(|n| wet || !matches!(**n, "water" | "shore")).all(|n| send(n, art::weather(n, 512)));
         });
         let material = load_material(ShaderSource::Glsl { vertex: VERTEX, fragment: FRAGMENT }, MaterialParams {
             textures: (0..4).map(|i| format!("S{i}")).collect(), uniforms: vec![UniformDesc::new("Sun", UniformType::Float4)], ..Default::default()
         }).expect("ground shader");
-        Ground { look, rx: Some(rx), soils: vec![], things: None, material, net: (IVec2::MAX, IVec2::ZERO, 0.0, vec![]), site: 0, yard: None, prints: vec![], walked: 0.0, puffs: vec![], view: 26.0, time: 0.0 }
+        Ground { look, lives: (b.town, lives), city: None, people: None, rx: Some(rx), soils: vec![], things: None, town: None, material, net: (IVec2::MAX, IVec2::ZERO, 0.0, vec![]), site: 0, yard: None, prints: vec![], trail: (0, false), walked: 0.0, puffs: vec![], view: 26.0, lens: (Vec2::ZERO, 20.0), time: 0.0 }
     }
-    pub fn fits(&self, b: &Biome) -> bool {
-        self.look == b.soils
+    pub fn fits(&self, b: &Biome, lives: bool) -> bool {
+        self.look == b.soils && self.lives == (b.town, lives)
     }
     pub fn loading(&self) -> bool {
         self.rx.is_some()
@@ -137,6 +122,12 @@ impl Ground {
                 let t = upload(n, &px);
                 if name == "things" {
                     self.things = Some((t, n as f32 / 2048.0));
+                } else if name == "city" {
+                    self.city = Some((t, n as f32 / 2048.0));
+                } else if name == "people" {
+                    self.people = Some((t, n as f32 / 2048.0));
+                } else if name == "town" {
+                    self.town = Some((t, n as f32 / 1024.0));
                 } else {
                     repeat(&t);
                     if let Some(i) = self.look.iter().position(|l| *l == name) {
@@ -216,6 +207,22 @@ impl Ground {
         };
         let town = l.biome.town;
         let lines = |a: f32, b: f32| ((a / BLOCK).floor() as i32..=(b / BLOCK).ceil() as i32).map(|i| i as f32 * BLOCK);
+        if !town && l.city.is_some() {
+            // A highway
+            strip(0.0, 13.5, true, ink([0.20 * day, 0.20 * day, 0.20 * day], 0.55));
+            strip(0.0, 10.4, true, ink([0.17 * day, 0.18 * day, 0.20 * day], 0.97));
+            let paint = ink([0.75 * day, 0.72 * day, 0.60 * day], 0.8);
+            for y in [-4.7, 4.7] { strip(y, 0.16, true, paint) }
+            for n in (low.x / 7.0).floor() as i32..=(high.x / 7.0).ceil() as i32 {
+                let p = at(vec2(n as f32 * 7.0, -0.1));
+                draw_rectangle(p.x, p.y, 3.2 * zoom, 0.2 * zoom, paint);
+                if n % 5 == 0 {
+                    let side = if n % 2 == 0 { 6.2 } else { -6.2 };
+                    r.dab(art::GLOW, at(vec2(n as f32 * 7.0, side)), Vec2::splat(13.0 * zoom), 0.0, light([0.75, 0.9, 1.0], 0.50 * (1.35 - day)));
+                }
+            }
+            return;
+        }
         if !town {
             // Worn earth with a softer rim
             for (w, a) in [(13.0, 0.10), (11.5, 0.14), (10.0, 0.16)] {
@@ -223,8 +230,11 @@ impl Ground {
             }
             return;
         }
+        if l.plan.avenues > 0 {
+            return self.avenues(r, &l.plan, cam, zoom, day);
+        }
         let (xs, ys): (Vec<f32>, Vec<f32>) = if l.road { (lines(low.x, high.x).collect(), lines(low.y, high.y).collect()) } else { (lines(low.x, high.x).filter(|x| *x != 0.0).collect(), lines(low.y, high.y).filter(|y| *y != 0.0).collect()) };
-        for (w, c) in [(13.0, ink([0.30 * day, 0.31 * day, 0.33 * day], 0.86)), (9.0, ink([0.085 * day, 0.09 * day, 0.10 * day], 0.90))] {
+        for (w, c) in [(13.0, ink([0.46 * day, 0.48 * day, 0.51 * day], 0.96)), (9.0, ink([0.17 * day, 0.18 * day, 0.205 * day], 0.97))] {
             for x in &xs { strip(*x, w, false, c) }
             for y in &ys { strip(*y, w, true, c) }
         }
@@ -251,17 +261,83 @@ impl Ground {
             }
         }
     }
+    /// Streets of a town that is built around its landing field.
+    fn avenues(&self, r: &Render, plan: &Town, cam: Vec2, zoom: f32, day: f32) {
+        let half = r.size / zoom * 0.5;
+        let (far, more) = (cam.length(), half.length() + 10.0);
+        let at = |p: Vec2| (p - cam) * zoom + r.size * 0.5;
+        let seen = |p: Vec2, m: f32| (p - cam).abs().cmplt(half + m).all();
+        let one = std::f32::consts::TAU / plan.avenues as f32;
+        // The part of the compass that is in view
+        let (mid, wide) = if far > more { (cam.to_angle(), (more / far).asin()) } else { (0.0, std::f32::consts::PI) };
+        let band = |a: Vec2, b: Vec2, side: Vec2, end: Vec2, c: Color| {
+            let v = [a - side, a + side, b + end, b - end].map(at);
+            draw_triangle(v[0], v[1], v[2], c);
+            draw_triangle(v[0], v[2], v[3], c);
+        };
+        let rings: Vec<f32> = (0..=ROADS).map(Town::road).filter(|d| plan.reach(*d, plan.lean) > far - more && *d < far + more).collect();
+        let lines: Vec<Vec2> = (0..plan.avenues).map(|i| Vec2::from_angle(plan.lean + i as f32 * one)).collect();
+        let (near, last) = (INNER.max(far - more), plan.reach(Town::road(ROADS), plan.lean).min(far + more));
+        for (w, c) in [(6.5, ink([0.46 * day, 0.48 * day, 0.51 * day], 0.96)), (4.5, ink([0.17 * day, 0.18 * day, 0.205 * day], 0.97))] {
+            for d in &rings {
+                // Steps of a few metres, that hit the corners at the avenues
+                let k = ((one * d / 5.0).ceil() as i32).max(4);
+                let step = one / k as f32;
+                let (i, j) = (((mid - wide - plan.lean) / step).floor() as i32, ((mid + wide - plan.lean) / step).ceil() as i32);
+                let place = |i: i32, m: f32| { let a = plan.lean + i as f32 * step; Vec2::from_angle(a) * plan.reach(d + m, a) };
+                for i in i..j.min(i + k * plan.avenues as i32) {
+                    let (a, b) = (place(i, 0.0), place(i + 1, 0.0));
+                    if seen(a, 14.0) {
+                        band(a, b, place(i, w) - a, place(i + 1, w) - b, c);
+                    }
+                }
+            }
+            if near < last {
+                for u in lines.iter().filter(|u| u.dot(cam) > -more && u.perp().dot(cam).abs() < more) {
+                    band(*u * near, *u * last, u.perp() * w, u.perp() * w, c);
+                }
+            }
+        }
+        let dash = ink([0.75 * day, 0.72 * day, 0.60 * day], 0.8);
+        let mark = |p: Vec2, u: Vec2| if seen(p, 2.0) { band(p, p + u * 2.0, u.perp() * 0.1, u.perp() * 0.1, dash) };
+        for u in &lines {
+            for n in (near / 5.0) as i32..(last / 5.0) as i32 {
+                let p = *u * (n as f32 * 5.0);
+                if u.dot(cam) > -more && rings.iter().all(|d| ((n as f32 * 5.0 + 1.0) - plan.reach(*d, plan.lean)).abs() > 7.0) { mark(p, *u) }
+            }
+        }
+        for d in &rings {
+            let k = ((one * d / 5.0) as i32).max(4);
+            for i in 0..k * plan.avenues as i32 {
+                let along = i % k;
+                if along as f32 * 5.0 > 7.0 && (k - along) as f32 * 5.0 > 7.0 {
+                    let a = |i: f32| { let a = plan.lean + i * one / k as f32; Vec2::from_angle(a) * plan.reach(*d, a) };
+                    let p = a(i as f32);
+                    if seen(p, 2.0) { mark(p, (a(i as f32 + 0.4) - p).normalize_or(Vec2::X)) }
+                }
+            }
+            // Lamps at the crossings
+            for u in &lines {
+                for k in [-1.0, 1.0] {
+                    let p = *u * (plan.reach(*d, plan.lean) + 7.5 * k) + u.perp() * 7.5 * k;
+                    if seen(p, 9.0) { r.dab(art::GLOW, at(p), Vec2::splat(15.0 * zoom), 0.0, light([1.0, 0.82, 0.55], 0.50 * (1.3 - day))) }
+                }
+            }
+        }
+    }
     /// The ground around the rooms of a land station, with the pad below the ship at `berth`.
-    pub fn around(&mut self, r: &Render, g: &Game, cam: Vec2, zoom: f32, berth: Vec2) {
+    pub fn around(&mut self, r: &Render, g: &Game, cam: Vec2, zoom: f32, berth: Vec2, dt: f32) {
         let Mode::Docked(p) = g.mode else { return };
         let b = &g.sys.bodies[p];
         let Some(biome) = g.below(b.parent) else { return };
         if self.yard.as_ref().is_none_or(|l| l.gate != Some(p)) {
             let mut l = Land::new(b.parent, b.seed, biome, 1.0, 1.0);
             l.gate = Some(p);
+            if biome.town { l.populate(b.faction) }
             self.yard = Some(Box::new(l));
         }
-        let Some(l) = self.yard.take() else { return };
+        let Some(mut l) = self.yard.take() else { return };
+        self.time += dt;
         self.view = r.size.y / zoom;
         let half = r.size / zoom * 0.5;
         self.weave(&l, cam - half, cam + half);
@@ -272,6 +348,19 @@ impl Ground {
             self.cover(r, cam, zoom, TILE, Vec2::ZERO, None, |c| Some(Color::new(c.0[0], c.0[1], c.0[2], c.0[3])));
         }
         r.begin();
+        let v = View { r, cam, zoom, low: cam - half, high: cam + half, sun, day: 0.7 };
+        if let (true, Some(mut c), Some(d)) = (biome.town, l.city.take(), g.deck.as_deref()) {
+            // The town goes on around the station. Nobody out there takes notice of the pilot behind the walls
+            c.step(crate::city::Guest { pos: cam, vel: Vec2::ZERO, half: -9.0, foot: false }, false, dt);
+            let free = |p: Vec2, far: f32| p.distance(berth) > 34.0 + far && !d.slabs.iter().any(|s| { let b = s.bounds; p.x > b.x - far && p.y > b.y - far && p.x < b.x + b.w + far && p.y < b.y + b.h + far && s.shape.grown(far).contains(p) });
+            self.paving(&v, &l);
+            self.streets(r, &l, cam, zoom, v.day);
+            self.corners(&v, &l, &c);
+            self.roofs(&v, &l, &free);
+            self.traffic(&v, &l, &c);
+            self.sky(&v, &c);
+            l.city = Some(c);
+        }
         if let (Some((sheet, fine)), Some(c)) = (&self.things, art::thing("pad")) {
             let s = 52.0 * zoom;
             let q = (berth - cam) * zoom + r.size * 0.5 - s * 0.5;
@@ -288,6 +377,7 @@ impl Ground {
         let zoom = r.size.y / self.view;
         let look = if l.on_foot { l.vel * 0.6 } else { l.vel * 0.7 };
         let cam = l.pos + look;
+        self.lens = (cam, zoom);
         let half = r.size / zoom * 0.5;
         let (low, high) = (cam - half, cam + half);
         self.weave(l, low, high);
@@ -295,7 +385,7 @@ impl Ground {
 
         // The hour of the day belongs to the landing site: many places lie in dusk
         let u = |n: u64| (derive(l.site, 60 + n) & 255) as f32 / 255.0;
-        let day = 0.52 + 0.48 * u(0).powf(0.8);
+        let day = if l.city.is_some() { 0.80 + 0.20 * u(0) } else { 0.52 + 0.48 * u(0).powf(0.8) };
         let sun = l.biome.light.map(|c| c * day);
         let tint = |c: [f32; 3], k: f32| ink([c[0] * sun[0] * k, c[1] * sun[1] * k, c[2] * sun[2] * k].map(|v| v.min(1.0)), 1.0);
 
@@ -305,6 +395,8 @@ impl Ground {
             self.cover(r, cam, zoom, TILE, Vec2::ZERO, None, |c| Some(Color::new(c.0[0], c.0[1], c.0[2], c.0[3])));
         }
         r.begin();
+        let v = View { r, cam, zoom, low, high, sun, day };
+        if l.biome.town { self.paving(&v, l) }
         if let (Some((color, _)), Some(t)) = (l.biome.water, self.tile("water")) {
             // Two layers that move against each other never look the same twice
             let w = color.map(|c| c * (0.6 + 0.6 * day));
@@ -319,6 +411,7 @@ impl Ground {
         if l.biome.town || l.road {
             self.streets(r, l, cam, zoom, day);
         }
+        if let Some(c) = &l.city { self.corners(&v, l, c) }
 
         let Some((sheet, fine)) = self.things.clone() else { return };
         let stamp = |name: &str, p: Vec2, size: f32, turn: f32, color: Color| {
@@ -329,11 +422,21 @@ impl Ground {
             }
             draw_texture_ex(&sheet, q.x - s * 0.5, q.y - s * 0.5, color, DrawTextureParams { dest_size: Some(Vec2::splat(s)), source: Some(Rect::new(c.x * fine, c.y * fine, c.w * fine, c.h * fine)), rotation: turn, ..Default::default() });
         };
-        // Light falls from the upper left in every picture, so nothing may turn far
-        let lean = |t: &Thing| (t.turn / std::f32::consts::PI - 1.0) * 0.32;
+        let home = |t: &Thing, off: Vec2, color: Color| {
+            let Some((sheet, fine)) = &self.town else { return };
+            let (c, q, s) = (art::home(t.look as usize), at(t.pos + off), t.size * 0.914 * zoom);
+            if q.x > -s && q.y > -s && q.x < r.size.x + s && q.y < r.size.y + s {
+                draw_texture_ex(sheet, q.x - s * 0.5, q.y - s * 0.5, color, DrawTextureParams { dest_size: Some(Vec2::splat(s)), source: Some(Rect::new(c.x * fine, c.y * fine, c.w * fine, c.h * fine)), rotation: t.turn, ..Default::default() });
+            }
+        };
         let shadow = ink([0.0; 3], 0.30 + 0.35 * day);
 
-        // Steps and tracks
+        // Steps and tracks; those of another place do not belong here
+        if self.trail != (l.site, l.road) {
+            self.trail = (l.site, l.road);
+            self.prints.clear();
+            self.puffs.clear();
+        }
         if l.on_foot && l.steps - self.walked > 0.75 || !l.on_foot && l.steps - self.walked > 0.9 {
             self.walked = l.steps;
             let side = Vec2::from_angle(l.face).perp();
@@ -361,12 +464,14 @@ impl Ground {
         let flat = |w: What| matches!(w, What::Crater | What::Vent);
         for t in &things {
             if t.what == What::House {
-                // Tall and square: the shadow is the shape itself, pushed away from the light
+                // Tall: the shadow is the shape itself, pushed away from the light
                 for k in 1..4 {
-                    stamp(&picture_of(t), t.pos + vec2(1.1, 1.5) * k as f32, t.size * 0.914, 0.0, ink([0.0; 3], 0.28));
+                    home(t, vec2(1.1, 1.5) * k as f32, ink([0.0, 0.01, 0.03], if l.city.is_some() { 0.17 } else { 0.28 }));
                 }
+            } else if t.street() {
+                self.furniture(&v, t, Some(shadow));
             } else if !flat(t.what) {
-                stamp(&format!("{}_shadow", picture_of(t)), t.pos, t.size * margin(t), lean(t), shadow);
+                stamp(&format!("{}_shadow", t.picture()), t.pos, t.canvas(), t.lean(), shadow);
             }
         }
         for t in &things {
@@ -375,9 +480,16 @@ impl Ground {
                 What::Crater => ink([1.0; 3].map(|c| c * day), 0.62),
                 What::Plant => tint(l.biome.plant.unwrap_or([0.6; 3]), 1.75),
                 What::Lode => tint([1.0, 0.78, 0.50], 1.7),
+                What::House if l.city.is_some() => tint([1.0, 1.02, 1.06], 1.42),
                 _ => tint([1.0; 3], 1.12),
             };
-            stamp(&picture_of(t), t.pos, t.size * margin(t), if t.what == What::House { 0.0 } else { lean(t) }, color);
+            if t.what == What::House {
+                home(t, Vec2::ZERO, color);
+            } else if t.street() {
+                self.furniture(&v, t, None);
+            } else {
+                stamp(&t.picture(), t.pos, t.canvas(), t.lean(), color);
+            }
             let beat = 0.5 + 0.5 * (self.time * 0.9 + (t.id & 15) as f32).sin();
             match t.what {
                 What::Growth => r.dab(art::GLOW, at(t.pos), Vec2::splat(t.size * 1.7 * zoom), 0.0, light([0.35, 0.95, 0.75], 0.18 + 0.25 * beat)),
@@ -406,6 +518,14 @@ impl Ground {
                 }
                 _ => {}
             }
+        }
+
+        if let Some(c) = &l.city {
+            if l.on_foot {
+                let near = l.doorstep().map(|t| t.id);
+                for t in things.iter().filter(|t| t.what == What::House) { self.doorway(&v, l, t, near == Some(t.id)) }
+            }
+            self.traffic(&v, l, c);
         }
 
         // The ship itself if it is small enough to stand here, otherwise its lander
@@ -476,13 +596,20 @@ impl Ground {
             let ahead = Vec2::from_angle(l.face);
             r.dab(art::GLOW, at(l.pos + ahead * 4.4), vec2(10.0, 5.0) * zoom, l.face, light([0.9, 0.96, 1.0], 0.40 * (1.25 - day)));
             let name = gait(l.steps, l.vel.length() > 0.5);
-            stamp(name, l.pos + vec2(0.28, 0.42), 3.1, l.face + quarter, ink([0.0; 3], 0.5));
+            // In a town with good air nobody needs a suit
+            let hurt = l.fray.hero.hurt < 0.12;
+            let c = if hurt { Color::new(1.0, 0.5, 0.4, 1.0) } else { tint([1.0; 3], 1.55) };
+            let step = if l.vel.length() > 0.5 { [0, 1, 0, 3][(l.steps / 0.42) as usize % 4] } else { 0 };
+            let light_clothes = l.city.is_some() && l.biome.town && l.biome.breathable && self.pilot(&v, g.life.crew.commander.faction, l.pos, l.face, step, c);
+            if !light_clothes { stamp(name, l.pos + vec2(0.28, 0.42), 3.1, l.face + quarter, ink([0.0; 3], 0.5)) }
             if l.fray.foes() > 0 {
                 held(r, &layer, &at, zoom, l.pos, l.face, g.kit.arm(), l.fray.hero.swing, 1.35, tint([1.0; 3], 1.5));
             }
             // A little larger than life, or nobody would find it on a small screen
-            stamp(name, l.pos, 3.1, l.face + quarter, if l.fray.hero.hurt < 0.12 { Color::new(1.0, 0.5, 0.4, 1.0) } else { tint([1.0; 3], 1.5) });
-            layer(wear(g.kit.armor), l.pos, 1.35, l.face + quarter, tint([1.0; 3], 1.5));
+            if !light_clothes {
+                stamp(name, l.pos, 3.1, l.face + quarter, c);
+                layer(wear(g.kit.armor), l.pos, 1.35, l.face + quarter, tint([1.0; 3], 1.5));
+            }
         }
         flashes(r, &at, zoom, &l.fray);
         if let Some((t, _)) = &l.work {
@@ -497,6 +624,8 @@ impl Ground {
         for (p, _, age) in &self.puffs {
             r.dab(art::SMOKE, at(*p), Vec2::splat((1.6 + 3.4 * age) * zoom), *age, ink(l.biome.stone.map(|c| c * day), 0.42 * (1.0 - age / 1.6)));
         }
+
+        if let Some(c) = &l.city { self.sky(&v, c) }
 
         // Shadows of clouds, mist and what the wind carries
         let wind = vec2(0.8, 0.35);
@@ -528,7 +657,7 @@ impl Ground {
         }
         // Something moves out there, now and then, and never comes closer
         let when = (l.time + 40.0 * u(3)) / 47.0;
-        if when.fract() < 0.16 && day < 0.8 {
+        if when.fract() < 0.16 && day < 0.8 && l.city.is_none() {
             let k = (when.fract() / 0.16 * std::f32::consts::PI).sin();
             let a = (derive(l.site, when as u64) & 255) as f32 * 0.0246 + when.fract() * 1.1;
             for n in 0..3 {
@@ -537,7 +666,7 @@ impl Ground {
             }
         }
         // Dark at the edges: the lamp reaches only so far
-        let dark = (0.98 - day * 0.72).clamp(0.12, 0.86);
+        let dark = (0.98 - day * 0.72).clamp(0.12, 0.86) * if l.city.is_some() { 0.4 } else { 1.0 };
         self.gloom(r, at(l.pos), dark, l.biome.haze);
 
         if l.pulse < 3.4 {

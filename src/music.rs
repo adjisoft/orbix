@@ -34,7 +34,7 @@ pub fn choose(g: &Game, calm: &mut f32, dt: f32) -> Track {
     *calm = if danger { 0.0 } else { *calm + dt };
     match g.mode {
         Mode::Docked(_) => Track::Station,
-        Mode::Normal | Mode::Cruise | Mode::Surface(_) if *calm < 6.0 => Track::Combat,
+        Mode::Normal | Mode::Cruise | Mode::Roam | Mode::Surface(_) if *calm < 6.0 => Track::Combat,
         _ => Track::Cruise,
     }
 }

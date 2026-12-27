@@ -558,9 +558,79 @@ def gate(p):
     p.path((1.6, 21.6), (22.4, 21.6)).line(1.8)
 
 
+# ---------------------------------------------------------------- the devices of the pilot and their games
+def watch(p):
+    p.path((8.2, 6.6), (9.0, 1.6), (15.0, 1.6), (15.8, 6.6), close=True).fill(0.2)
+    p.path((8.2, 17.4), (9.0, 22.4), (15.0, 22.4), (15.8, 17.4), close=True).fill(0.2)
+    p.circle(12, 12, 6.2).line(2.2)
+    p.path((12, 8.6), (12, 12), (14.6, 13.4)).line(1.6)
+
+
+def tablet(p):
+    p.path((3.6, 3.2), (20.4, 3.2), (20.4, 20.8), (3.6, 20.8), close=True).line(2.2)
+    for x in (7.4, 12, 16.6):
+        for y in (7.6, 12.2):
+            p.path((x - 1.4, y - 1.4), (x + 1.4, y - 1.4), (x + 1.4, y + 1.4), (x - 1.4, y + 1.4), close=True).fill(0.2)
+    p.path((9.6, 17.6), (14.4, 17.6)).line(1.6)
+
+
+def games(p):
+    p.path((6.6, 6.4), (17.4, 6.4), (20.4, 9.0), (22.4, 17.4), (19.4, 19.2), (15.8, 15.6), (8.2, 15.6), (4.6, 19.2), (1.6, 17.4), (3.6, 9.0), close=True).fill(0.6)
+    p.path((8.0, 8.8), (8.0, 13.2)).cut(1.6)
+    p.path((5.8, 11.0), (10.2, 11.0)).cut(1.6)
+    p.circle(15.4, 12.4, 1.2).cut()
+    p.circle(17.8, 9.8, 1.2).cut()
+
+
+def roam(p):
+    p.circle(12, 12, 9.4).line(1.8)
+    p.path((16.6, 7.4), (13.8, 13.8), (7.4, 16.6), (10.2, 10.2), close=True).fill(0.3)
+    p.circle(12, 12, 1.3).cut()
+
+
+def merge(p):
+    for x, y in ((3, 3), (13, 3), (3, 13)):
+        p.path((x, y), (x + 8, y), (x + 8, y + 8), (x, y + 8), close=True).line(1.7)
+    p.path((13, 13), (21, 13), (21, 21), (13, 21), close=True).fill(0.3)
+
+
+def tether(p):
+    p.path((3.4, 19.6), (12.4, 19.6), (12.4, 12.6), (5.0, 12.6), (5.0, 5.4), (16.0, 5.4)).line(3.0)
+    p.circle(19.4, 5.4, 2.0).fill(0.2)
+
+
+def breaker(p):
+    for i, x in enumerate((2.4, 9.2, 16.0)):
+        p.path((x, 3.4), (x + 5.6, 3.4), (x + 5.6, 6.8), (x, 6.8), close=True).fill(0.2)
+    p.circle(12.6, 12.4, 1.9).fill(0.2)
+    p.path((6.4, 20.2), (17.6, 20.2)).line(2.8)
+
+
+def circuit(p):
+    for x, y in ((5, 5), (19, 5), (12, 12), (5, 19), (19, 19)):
+        p.circle(x, y, 2.6).line(1.7)
+    p.path((7.0, 7.0), (10.0, 10.0)).line(1.7)
+    p.path((14.0, 14.0), (17.0, 17.0)).line(1.7)
+    p.path((17.0, 7.0), (14.0, 10.0)).line(1.7)
+
+
+def touchdown(p):
+    p.path((8.2, 12.6), (8.2, 6.8), (12, 2.4), (15.8, 6.8), (15.8, 12.6), close=True).fill(0.4)
+    p.path((8.2, 11.4), (4.4, 17.2)).line(1.8)
+    p.path((15.8, 11.4), (19.6, 17.2)).line(1.8)
+    p.path((12, 14.6), (12, 18.2)).line(2.0)
+    p.path((2.4, 21.2), (21.6, 21.2)).line(1.8)
+
+
+def swarm(p):
+    for x, y in ((5, 5), (12, 5), (19, 5), (8.5, 10), (15.5, 10)):
+        p.path((x - 2.2, y - 1.6), (x + 2.2, y - 1.6), (x, y + 2.0), close=True).fill(0.3)
+    p.path((12, 15.4), (16.4, 21.6), (7.6, 21.6), close=True).fill(0.4)
+
+
 GOODS = "food water oxygen hydrogen ore minerals metals polymers machinery robots ship_parts computers superconductors medicine textiles luxury weapons data_cores bio_samples artifacts antimatter helium3 contraband isotopes".split()
 MODULES = "core reactor distributor life_support shield sensors jump cargo fuel cabin repair hull armor thrusters radiator beam cannon railgun missile plasma scanner drill clamp".split()
-UI = "comms crew commander mission fit land launch rover scan orrery faction_human faction_augmented faction_synthetic warp news reputation sample dig attack trade wait sword saber pistol rifle caster bike crawler skiff plan region gate".split()
+UI = "comms crew commander mission fit land launch rover scan orrery faction_human faction_augmented faction_synthetic warp news reputation sample dig attack trade wait sword saber pistol rifle caster bike crawler skiff plan region gate watch tablet games roam merge tether breaker circuit touchdown swarm".split()
 OLD = "food hydrogen ore minerals metals machinery medicine computers".split()  # drawn in tools/craft
 SAME = dict(shield=base.shield, jump=base.jump, cargo=base.cargo, fuel=base.fuel, hull=base.hull, beam=base.laser)
 

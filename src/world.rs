@@ -1,7 +1,7 @@
 //! Maps of what one walks and drives on: the regions of a world, and the rooms of a station or a ship. Also the armoury.
 
 use crate::arms::{Arm, Armor, Vehicle};
-use crate::deck::{Deck, Site};
+use crate::deck::{Deck, Room, Site};
 use crate::galaxy::World;
 use crate::game::{Game, Mode, Target};
 use crate::hud::{body_color, state};
@@ -288,12 +288,16 @@ fn relief(ui: &Ui, map: Rect, seed: u64, tone: Color, sea: bool) {
 
 /// The plan of the station or ship around the pilot, or of the own ship during a flight.
 #[derive(Default)]
-pub struct PlanView { chosen: usize, list: List, ship: Option<Box<Deck>> }
+pub struct PlanView { chosen: usize, whole: bool, list: List, ship: Option<Box<Deck>> }
 
 impl PlanView {
     pub fn new(g: &Game) -> PlanView {
         let chosen = g.deck.as_ref().and_then(|d| d.zone(d.pos)).unwrap_or(2);
-        PlanView { chosen, list: List::default(), ship: g.deck.is_none().then(|| Box::new(g.own_deck())) }
+        PlanView { chosen, whole: false, list: List::default(), ship: g.deck.is_none().then(|| Box::new(g.own_deck())) }
+    }
+    /// With the whole station in view.
+    pub fn all(self) -> PlanView {
+        PlanView { whole: true, ..self }
     }
     pub fn draw(&mut self, ui: &mut Ui, g: &mut Game) -> Go {
         let p = ui.pad;
@@ -306,42 +310,88 @@ impl PlanView {
         let own = matches!(d.site, Site::Own(..));
         let name = match g.dock_station().filter(|_| !own) { Some(b) => b.name.clone(), None => format!("Your {}", g.me().class().name().to_lowercase()) };
         ui.text(&name, p, 20.0, fit(ui, &name, 21.0, field - p - 340.0), INK, Align::Left);
-        ui.text(&format!("{} rooms, {} by {} m", d.zones.len(), d.w, d.h), p, 41.0, 12.0, DIM, Align::Left);
+        let size = if own { let b = outline_beam(d) / crate::plan::larger(g.me().class()); format!("{} rooms, hull {:.0} by {:.0} m", d.zones.len(), g.me().class().length(), b) } else { format!("{} rooms, {} by {}", d.zones.len(), distance(d.bounds.w as f64), distance(d.bounds.h as f64)) };
+        ui.text(&size, p, 41.0, 12.0, DIM, Align::Left);
 
         let area = Rect::new(p, 60.0, field - p, ui.h - 76.0);
         ui.fill(area, Color::new(0.02, 0.05, 0.08, 1.0));
-        let k = ((area.w - 24.0) / d.w as f32).min((area.h - 24.0) / d.h as f32);
-        let from = vec2(area.x + (area.w - d.w as f32 * k) * 0.5, area.y + (area.h - d.h as f32 * k) * 0.5);
+        let zone = &d.zones[self.chosen.min(d.zones.len() - 1)];
+        // Everything in its true size, or the rooms around the chosen one
+        let hull = Rect::new(-d.long * 0.52, -outline_beam(d) * 0.52, d.long * 1.04, outline_beam(d) * 1.04);
+        let all = if own { hull } else { d.bounds };
+        let small = own && d.long < 330.0;
+        let whole = self.whole || small;
+        let view = if whole { all } else { d.part(zone.part, zone.hub) };
+        let k = ((area.w - 24.0) / view.w).min((area.h - 24.0) / view.h);
+        let mid = area.center();
+        let at = |p: Vec2| mid + (p - view.center()) * k;
         let tone = paint(d.faction.color());
-        let mut tap = None;
-        for (i, z) in d.zones.iter().enumerate() {
-            let a = Rect::new(from.x + z.area.x * k, from.y + z.area.y * k, z.area.w * k, z.area.h * k);
-            let hurt = own && g.wounds.get(i).is_some_and(|w| w.any());
-            let c = if hurt { ALERT } else if i == self.chosen { AMBER } else { tone };
-            ui.fill(a, fade(c, if i == self.chosen { 0.34 } else { 0.18 }));
-            ui.rim(a, 2.0, if i == self.chosen { 2.0 } else { 1.2 }, fade(if i == self.chosen { AMBER } else { c }, 0.8));
-            let size = (a.h * 0.42).min(a.w * 0.42).clamp(7.0, 24.0);
-            let label = ui.width(z.room.name(), 10.0) < a.w - 4.0 && a.h > 30.0;
-            ui.icon(z.room.icon(), vec2(a.x + a.w * 0.5, a.y + a.h * 0.5 - if label { 6.0 } else { 0.0 }), size, INK);
-            if label {
-                ui.text(z.room.name(), a.x + a.w * 0.5, a.y + a.h * 0.5 + size * 0.5 + 3.0, 10.0, INK, Align::Center);
+        let shown = |z: &crate::deck::Zone| whole || own || z.part == zone.part;
+        if own {
+            outline_of(ui, d, &at, area, fade(tone, 0.10));
+        }
+        for s in &d.slabs {
+            let z = &d.zones[s.zone];
+            if !shown(z) || !whole && (z.room == Room::Line || !s.bounds.overlaps(&view)) {
+                continue;
             }
-            if let Some(q) = z.door {
-                ui.disc(from + q * k, 2.0, INK);
-            }
-            if ui.taps.iter().any(|t| a.contains(*t)) {
-                tap = Some(i);
+            let hurt = own && g.wounds.get(s.zone).is_some_and(|w| w.any());
+            let c = if hurt { ALERT } else if s.zone == self.chosen { AMBER } else { tone };
+            if s.shape.size().min_element() * k < 1.6 {
+                for i in 0..24 {
+                    ui.line(at(s.shape.point(i as f32 / 24.0, 0.5)), at(s.shape.point((i + 1) as f32 / 24.0, 0.5)), 1.6, fade(c, 0.55));
+                }
+            } else {
+                crate::hud::floor(ui, &s.shape, &at, fade(c, if s.zone == self.chosen { 0.42 } else if z.room.open() { 0.34 } else { 0.22 }));
             }
         }
-        for f in &d.folk {
-            ui.disc(from + f.pos * k, 1.8, if f.crew.is_some() { TEAL } else { fade(DIM, 0.8) });
+        // Icons over the rooms, as far as there is space for them
+        let mut taken: Vec<Rect> = vec![];
+        let mut order: Vec<usize> = (0..d.zones.len()).filter(|i| shown(&d.zones[*i])).collect();
+        order.sort_by_key(|i| (*i != self.chosen, d.zones[*i].room.open(), *i));
+        for i in order {
+            let z = &d.zones[i];
+            let q = at(if z.room.open() { z.hub } else { z.area.center() });
+            if !area.contains(q) {
+                continue;
+            }
+            let size = (z.area.w.min(z.area.h) * k * 0.45).clamp(9.0, 22.0);
+            let b = Rect::new(q.x - size * 0.5, q.y - size * 0.5, size, size);
+            if taken.iter().any(|t| t.overlaps(&b)) {
+                continue;
+            }
+            taken.push(b);
+            let label = !z.room.open() && ui.width(z.room.name(), 9.5) < z.area.w * k - 4.0 && z.area.h * k > 34.0;
+            ui.icon(z.room.icon(), q - vec2(0.0, if label { 5.0 } else { 0.0 }), size, if i == self.chosen { AMBER } else { INK });
+            if label {
+                ui.text(z.room.name(), q.x, q.y + size * 0.5 + 4.0, 9.5, INK, Align::Center);
+            }
+        }
+        let tapped = ui.taps.iter().copied().find(|t| area.contains(*t));
+        let toggle = Rect::new(area.x + area.w - 112.0, area.y + area.h - 34.0, 106.0, 28.0);
+        let mut tap = None;
+        if let Some(t) = tapped.filter(|t| small || !toggle.contains(*t)) {
+            let p = view.center() + (t - mid) / k;
+            // The nearest room counts, because on the plan of a whole station they are tiny
+            tap = d.zone(p).or_else(|| (0..d.zones.len()).filter(|i| shown(&d.zones[*i]) && at(d.zones[*i].hub).distance(t) < 26.0).min_by(|a, b| at(d.zones[*a].hub).distance(t).total_cmp(&at(d.zones[*b].hub).distance(t))));
+        }
+        for f in d.folk.iter().filter(|f| whole || view.contains(f.pos)) {
+            ui.disc(at(f.pos), 1.8, if f.crew.is_some() { TEAL } else { fade(DIM, 0.8) });
         }
         for f in &d.fray.fighters {
-            ui.disc(from + f.pos * k, 2.4, ALERT);
+            ui.disc(at(f.pos), 2.4, ALERT);
         }
-        if aboard {
-            ui.disc(from + d.pos * k, 3.0, INK);
-            ui.circle(from + d.pos * k, 6.0, 1.2, AMBER);
+        if aboard && area.contains(at(d.pos)) {
+            ui.disc(at(d.pos), 3.0, INK);
+            ui.circle(at(d.pos), 6.0, 1.2, AMBER);
+        }
+        // How long the rooms are, in metres
+        let unit = [5.0, 10.0, 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0f32].into_iter().find(|m| m * k > 46.0).unwrap_or(5000.0);
+        let (x, y) = (area.x + 10.0, area.y + area.h - 12.0);
+        ui.line(vec2(x, y), vec2(x + unit * k, y), 1.6, DIM);
+        ui.text(&distance(unit as f64), x + unit * k + 6.0, y, 10.5, DIM, Align::Left);
+        if !small && ui.button(toggle, if self.whole { "Near" } else if own { "Whole ship" } else { "Whole station" }, false, true) {
+            self.whole = !self.whole;
         }
 
         // The same rooms as a list
@@ -388,6 +438,25 @@ impl PlanView {
             go = Go::Close;
         }
         go
+    }
+}
+
+/// Full width of the hull around the rooms.
+fn outline_beam(d: &Deck) -> f32 {
+    let Site::Own(h, f) = d.site else { return 0.0 };
+    (0..=63).filter_map(|i| crate::deck::outline(h, f, i as f32 / 63.0)).map(|(a, b)| (a + b) * d.long * 0.52).fold(0.0, f32::max)
+}
+fn outline_of(ui: &Ui, d: &Deck, at: &dyn Fn(Vec2) -> Vec2, area: Rect, c: Color) {
+    let Site::Own(h, f) = d.site else { return };
+    let long = d.long * 1.04;
+    let side = |i: i32| crate::deck::outline(h, f, i as f32 / 63.0).map_or((0.0, 0.0), |(a, b)| (a * long * 0.5, b * long * 0.5));
+    for i in 0..63 {
+        let (x0, x1) = ((0.5 - i as f32 / 63.0) * long, (0.5 - (i + 1) as f32 / 63.0) * long);
+        let ((a, b), (e, g)) = (side(i), side(i + 1));
+        let keep = |p: Vec2| p.clamp(area.point(), area.point() + area.size());
+        let q = [vec2(x0, -a), vec2(x1, -e), vec2(x1, g), vec2(x0, b)].map(|p| keep(at(p)));
+        ui.triangle(q[0], q[1], q[2], c);
+        ui.triangle(q[0], q[2], q[3], c);
     }
 }
 

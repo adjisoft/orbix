@@ -146,6 +146,16 @@ pub fn things(max: usize) -> (usize, Vec<u8>) {
     soak(&mut px);
     shrink(n, px, max)
 }
+/// A building, within the sheet of `town`.
+pub fn home(look: usize) -> Rect {
+    let name = format!("house{}", look % crate::soil::HOMES.len() + 1);
+    crate::soil::HOMES.iter().find(|c| c.0 == name).map_or(Rect::default(), |c| Rect::new(c.1 as f32, c.2 as f32, c.3 as f32, c.3 as f32))
+}
+pub fn town(max: usize) -> (usize, Vec<u8>) {
+    let (n, mut px) = decode(include_bytes!("../assets/town.png"));
+    soak(&mut px);
+    shrink(n, px, max)
+}
 /// A kind of ground, with its height where other pictures keep their transparency.
 pub fn soil(name: &str, max: usize) -> Option<(usize, Vec<u8>)> {
     let (n, px) = decode(crate::soil::picture(&format!("soil_{name}"))?);
@@ -204,4 +214,16 @@ pub fn hull(name: &str, max: usize) -> Option<(usize, Vec<u8>)> {
 pub fn floor(name: &str, max: usize) -> Option<(usize, Vec<u8>)> {
     let (n, px) = decode(crate::decks::floor(name)?);
     Some(shrink(n, px, max))
+}
+/// Vehicles, street furniture and machines, in a sheet as large as that of `props`.
+pub fn piece(name: &str) -> Option<(Rect, Vec2)> {
+    crate::decks::CITY.iter().find(|c| c.0 == name).map(|c| {
+        let (w, h) = (c.3 as f32, c.4 as f32);
+        (Rect::new(c.1 as f32, c.2 as f32, w, h), vec2(c.5, c.5 * h / w))
+    })
+}
+pub fn city(max: usize) -> (usize, Vec<u8>) {
+    let (n, mut px) = decode(include_bytes!("../assets/city.png"));
+    soak(&mut px);
+    shrink(n, px, max)
 }

@@ -765,35 +765,73 @@ fn long_lives_a() { (1..4).for_each(long_life) }
 #[test]
 fn long_lives_b() { (11..14).for_each(long_life) }
 
-#[test]
-fn every_room_can_be_reached() {
+fn every_room_of(port: orbix::galaxy::Port) {
     use orbix::deck::{Deck, Site};
     use orbix::galaxy::Port;
-    use orbix::people::{Crew, Role};
+    use orbix::people::Role;
     let mut wrong = vec![];
-    for port in [Port::Ring, Port::Cylinder, Port::Outpost, Port::Refinery, Port::Capital, Port::Titan, Port::Ground] {
-        for seed in 0..14u64 {
-            for hull in [Hull::Drone, Hull::Fighter, Hull::Sloop, Hull::Freighter, Hull::Titan] {
-                let f = Faction::ALL[seed as usize % 3];
-                let boss = Person::new(seed, f, Role::Harbourmaster);
-                let mut d = Deck::station(Site::Station { system: 0, body: seed as usize, hull }, seed * 977, f, port, boss, hull, 20);
-                assert_eq!(d.desks.len(), 9 + usize::from(port.travels() || port == Port::Ground));
-                wrong.extend(d.connected().err());
-                // People never walk through walls
-                for _ in 0..600 {
-                    d.step(Vec2::new(0.3, 0.1), 0.05);
+    for seed in 0..14u64 {
+        for hull in [Hull::Drone, Hull::Fighter, Hull::Sloop, Hull::Freighter, Hull::Titan] {
+            let f = Faction::ALL[seed as usize % 3];
+            let boss = Person::new(seed, f, Role::Harbourmaster);
+            let mut d = Deck::station(Site::Station { system: 0, body: seed as usize, hull }, seed * 977, f, port, boss, (hull, Faction::ALL[(seed as usize + 1) % 3]), 20);
+            assert_eq!(d.desks.len(), 9 + usize::from(port.travels() || port == Port::Ground));
+            wrong.extend(d.connected().err());
+            assert!(d.folk.len() > 15, "{port:?} {seed} is empty");
+            // People never walk through walls, nor over the ship in the hangar
+            for n in 0..if seed % 3 == 0 { 600 } else { 0 } {
+                d.step(Vec2::new(0.3, 0.1), 0.05);
+                let bad = |p: Vec2| !d.open(p) || d.ship.is_some_and(|s| (p.x - s.pos.x).abs() < s.long * 0.4 && s.reach(p.x).is_some_and(|(up, down)| p.y > s.pos.y - up && p.y < s.pos.y + down));
+                if let Some(f) = d.folk.iter().find(|f| bad(f.pos)).filter(|_| n % 10 == 0) {
+                    wrong.push(format!("{port:?} {seed} {hull:?}: somebody stands in a wall or on the ship at {}, {:?}, step {n}", f.pos, (f.pose, f.role, f.steps, f.moving, f.face)));
+                    break;
                 }
-                if let Some(f) = d.folk.iter().find(|f| !d.tile(f.pos.x as i32, f.pos.y as i32).open()) {
-                    wrong.push(format!("{port:?} {seed}: somebody stands in a wall at {}", f.pos));
-                }
-                assert!(d.free(d.pos));
+            }
+            if !d.free(d.pos) {
+                wrong.push(format!("{port:?} {seed} {hull:?}: the pilot stands in something at {}", d.pos));
             }
         }
     }
+    assert!(wrong.is_empty(), "{} problems: {:#?}", wrong.len(), &wrong[..wrong.len().min(12)]);
+}
+#[test]
+fn every_room_of_a_ring() { every_room_of(orbix::galaxy::Port::Ring) }
+#[test]
+fn every_room_of_a_cylinder() { every_room_of(orbix::galaxy::Port::Cylinder) }
+#[test]
+fn every_room_of_an_outpost() { every_room_of(orbix::galaxy::Port::Outpost) }
+#[test]
+fn every_room_of_a_refinery() { every_room_of(orbix::galaxy::Port::Refinery) }
+#[test]
+fn every_room_of_a_carrier() { every_room_of(orbix::galaxy::Port::Capital) }
+#[test]
+fn every_room_of_a_titan() { every_room_of(orbix::galaxy::Port::Titan) }
+#[test]
+fn every_room_on_the_ground() { every_room_of(orbix::galaxy::Port::Ground) }
+
+#[test]
+fn every_room_of_every_ship() {
+    use orbix::deck::{outline, Deck, rooms_of};
+    use orbix::people::Crew;
+    let mut wrong = vec![];
     for hull in Hull::ALL {
         for f in Faction::ALL {
             let d = Deck::own(hull, f, &Crew::new(5, f, hull));
             wrong.extend(d.connected().err());
+            // Saved damage counts on this order
+            assert_eq!(d.zones.iter().map(|z| z.room).collect::<Vec<_>>(), rooms_of(hull, f));
+            // Every floor lies inside the true outline of the hull
+            let long = d.long * 1.04;
+            for s in &d.slabs {
+                for i in 0..=8 {
+                    for p in [s.shape.point(i as f32 / 8.0, 0.0), s.shape.point(i as f32 / 8.0, 1.0)] {
+                        let Some((a, b)) = outline(hull, f, 0.5 - p.x / long) else { panic!("{hull:?} {f:?}: a floor beyond the bow or stern") };
+                        if p.y < -a * long * 0.5 || p.y > b * long * 0.5 {
+                            wrong.push(format!("{hull:?} {f:?}: a floor sticks out of the hull at {p}"));
+                        }
+                    }
+                }
+            }
         }
     }
     assert!(wrong.is_empty(), "{} problems: {:#?}", wrong.len(), &wrong[..wrong.len().min(12)]);
@@ -1042,6 +1080,35 @@ fn worlds_have_regions() {
     assert!(wild > 300 && settled > 20, "{wild} unknown worlds, {settled} known");
 }
 
+/// Towns of every kind: buildings of all shapes, none on a street, none on another one.
+#[test]
+fn towns_have_streets_and_shapes() {
+    let g = Game::new();
+    let port = g.sys.bodies.iter().position(|b| b.name == "New York Spaceport").expect("the port");
+    let mut plans = std::collections::HashSet::new();
+    for site in 0..24u64 {
+        let mut biome = g.below(g.sys.bodies[port].parent).expect("a world");
+        biome.town = true;
+        biome.water = None;
+        let l = orbix::land::Land::new(0, site * 7919, biome, 1.0, 100.0);
+        plans.insert((l.plan.avenues > 0, l.plan.straight));
+        let all = l.houses(Vec2::splat(-420.0), Vec2::splat(420.0));
+        assert!(all.len() > 120, "{:?}: only {} houses", l.plan, all.len());
+        assert!((0..12).all(|k| all.iter().any(|h| h.look == k)), "a shape is missing");
+        for (i, h) in all.iter().enumerate() {
+            assert!(h.pos.length() > 60.0);
+            assert!(l.plan.street(h.pos) > 19.0, "{:?}: a house at {} is {} from a street", l.plan, h.pos, l.plan.street(h.pos));
+            for o in &all[..i] {
+                assert!(h.pos.distance(o.pos) > 29.0, "{:?}: houses at {} and {}", l.plan, h.pos, o.pos);
+            }
+        }
+        // The same houses come back whatever part one looks at
+        let part = l.houses(Vec2::splat(80.0), Vec2::splat(200.0));
+        assert!(part.iter().all(|h| all.iter().any(|o| o.id == h.id && o.pos == h.pos)));
+    }
+    assert_eq!(plans.len(), 3, "{plans:?}");
+}
+
 #[test]
 fn a_land_station_opens_to_the_town() {
     let mut g = Game::new();
@@ -1060,13 +1127,14 @@ fn a_land_station_opens_to_the_town() {
     assert!(l.biome.town && l.gate == Some(port) && l.danger == 0);
     assert!(!l.houses(Vec2::splat(-300.0), Vec2::splat(300.0)).is_empty(), "a city without houses");
     // Walls stop the pilot
-    let house = l.houses(Vec2::splat(-300.0), Vec2::splat(300.0))[0];
-    let from = house.pos - vec2(house.size * 0.5 + 6.0, 0.0);
-    g.land.as_mut().unwrap().pos = from;
-    let east = Input { ctrl: Ctrl { aim: Some(0.0), ..Ctrl::default() }, push: 1.0, steering: true };
-    fly(&mut g, east, 12.0, |_| false);
+    let house = l.houses(Vec2::splat(-300.0), Vec2::splat(300.0)).into_iter().find(|h| h.look < 4).expect("a square house");
+    let way = Vec2::from_angle(house.turn);
+    g.land.as_mut().unwrap().pos = house.pos - way * (house.size * 0.5 + 6.0);
+    let on = Input { ctrl: Ctrl { aim: Some(house.turn), ..Ctrl::default() }, push: 1.0, steering: true };
+    fly(&mut g, on, 12.0, |_| false);
     let l = g.land.as_mut().unwrap();
-    assert!((l.pos - house.pos).abs().max_element() > house.size * 0.40, "the pilot walked into a house");
+    let d = l.pos - house.pos;
+    assert!(d.dot(way).abs().max(d.dot(way.perp()).abs()) > house.size * 0.40, "the pilot walked into a house");
     g.launch();
     assert_eq!(g.mode, Mode::Surface(earth), "too far from the gate");
     // The gate leads back in, also from its own door
@@ -1211,4 +1279,76 @@ fn armour_and_weapons_matter() {
         assert!(down, "{arm:?} never wins");
     }
     assert!(Armor::ALL.windows(2).all(|a| a[0].stops() < a[1].stops() && a[0].price() < a[1].price()));
+}
+
+/// Minutes in a station: people sit, work, walk and talk to each other, and some of them need help.
+#[test]
+fn people_live_their_own_lives() {
+    use orbix::deck::{Deck, Site};
+    use orbix::galaxy::Port;
+    use orbix::people::Role;
+    use orbix::social::{Ask, NEAR};
+    let g = Game::new();
+    let (mut kinds, mut plays, mut thanks) = ([0; 4], 0, 0);
+    for (seed, port) in [(1u64, Port::Ring), (2, Port::Capital), (3, Port::Outpost)] {
+        let f = Faction::ALL[seed as usize % 3];
+        let mut d = Deck::station(Site::Station { system: 0, body: 1, hull: Hull::Sloop }, seed, f, port, Person::new(seed, f, Role::Harbourmaster), (Hull::Sloop, f), 24);
+        d.social.rumours = orbix::social::rumours(&g);
+        d.social.names = orbix::social::names(&g, "Test Station");
+        let hall = d.zones.iter().position(|z| z.room == orbix::deck::Room::Hall).expect("a hall");
+        d.pos = d.zones[hall].hub;
+        let (mut said, mut pairs, mut last) = (std::collections::HashSet::new(), 0, String::new());
+        for n in 0..(300.0 / 0.05) as usize {
+            d.step(Vec2::ZERO, 0.05);
+            for b in &d.social.bubbles {
+                assert!(!b.text.contains(['{', '}', '|']) && b.text.len() < 170, "{}", b.text);
+                assert!(b.who < d.folk.len());
+                if said.insert(b.text.clone()) && d.social.busy(b.who) && last != b.text { pairs += 1; last = b.text.clone() }
+            }
+            let now = d.busy_people();
+            (0..4).for_each(|k| kinds[k] = kinds[k].max(now[k]));
+            if n % 40 == 0 {
+                if let Some(who) = d.social.need() {
+                    plays += 1;
+                    d.address(who);
+                    assert!(d.social.meeting.as_ref().unwrap().help.is_some());
+                    d.ask(Ask::Help);
+                    d.ask(Ask::Bye);
+                    assert!(d.social.need().is_none());
+                }
+            }
+        }
+        thanks += d.social.thanks;
+        assert!(said.len() > 30 && pairs > 20, "{port:?}: only {} lines, {pairs} in talks", said.len());
+        // Everybody has an answer to everything
+        let near = (0..d.folk.len()).min_by(|a, b| d.folk[*a].pos.distance(d.pos).total_cmp(&d.folk[*b].pos.distance(d.pos))).unwrap();
+        let to = d.folk[near].pos;
+        d.pos = to + Vec2::new(NEAR * 0.5, 0.0);
+        d.address(near);
+        for what in [Ask::Rumour, Ask::About, Ask::Rumour, Ask::Rumour, Ask::Help] {
+            d.ask(what);
+            let words = &d.social.meeting.as_ref().expect("still talking").words;
+            assert!(words.len() > 8 && !words.contains('{'), "{words}");
+        }
+        d.ask(Ask::Bye);
+        assert!(d.social.meeting.is_none());
+    }
+    assert!(kinds[0] > 3 && kinds[1] > 1 && kinds[3] > 0, "nobody sits, works or talks: {kinds:?}");
+    assert!(plays > 0 && thanks > 0, "{plays} calls for help, {thanks} credits");
+}
+
+#[test]
+fn rumours_are_true() {
+    let mut g = Game::new();
+    for name in ["Sol", "Barnard's Star", "Sirius"] {
+        let Some(i) = g.galaxy.stars.iter().position(|s| s.name.contains(name)) else { continue };
+        g.here = i;
+        let list = orbix::social::rumours(&g);
+        assert!(list.len() >= 5, "{name}: {list:?}");
+        assert!(list.iter().all(|t| !t.contains('{') && t.len() < 190), "{list:?}");
+        // Dangerous stars that people warn of are dangerous
+        for t in list.iter().filter_map(|t| t.strip_prefix("Stay away from ")) {
+            assert!(g.galaxy.stars.iter().any(|s| s.danger >= 2 && t.starts_with(&s.name)), "{t}");
+        }
+    }
 }

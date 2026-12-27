@@ -207,7 +207,40 @@ def clamp():                                     # 5 m: arm that holds a ship
     m.tube([(0, 0.5), (0, -0.25)], 0.035, 0.44, WHITE, gloss=0.6); m.lamp(0, 0.62, 0.035, AMBER, 1.0, 3); done(m, "clamp", 0.8, 0.4)
 
 
-ALL = {f.__name__: f for f in (counter, terminal, holotable, crate1, crate2, container, barrels, bench, rack, engine, sofa, table, bar, bed, desk, server, loader, pump, pillar, helm, medbed, reactor, board, stall, clamp)}
+def fountain():                                  # 5 m: water in the middle of a square
+    m = M(27, 176); m.disc(0, 0, 0.94, 0.10, PALE, bev=0.03, dirt=0.3); m.disc(0, 0, 0.86, 0.16, WHITE, bev=0.05, inner=0.70, dirt=0.15); m.disc(0, 0, 0.71, 0.05, "#14485a", bev=0, gloss=0.9, under=True, dirt=0.0)
+    d = np.hypot(m.X, m.Y); w = (d < 0.70) * (0.5 + 0.5 * np.sin(d * 58)) * np.clip(1.1 - d * 1.2, 0, 1); m.E += C("#4fc6d8") * (0.16 * w).astype(F); m.H += (0.010 * w).astype(F)
+    m.disc(0, 0, 0.24, 0.24, WHITE, bev=0.05); m.disc(0, 0, 0.15, 0.26, "#2a7f95", bev=0.02, gloss=1.0, dirt=0); m.dome(0, 0, 0.07, 0.26, 0.14, "#bfeaf2", gloss=1.0, dirt=0)
+    for i in range(12): a = i * math.tau / 12; m.lamp(0.78 * math.cos(a), 0.78 * math.sin(a), 0.018, TEAL, 0.9, 2.6); m.groove([(0.72 * math.cos(a + 0.26), 0.72 * math.sin(a + 0.26)), (0.93 * math.cos(a + 0.26), 0.93 * math.sin(a + 0.26))], 0.012, 0.02, 0.5)
+    done(m, "fountain", 0.2, 0.15)
+
+
+def tree():                                      # 4.4 m: tree in a round bench with six places
+    m = M(28, 176); m.disc(0, 0, 0.92, 0.17, WOOD, bev=0.05, inner=0.66, dirt=0.2)
+    for i in range(6): a = i * math.tau / 6 + 0.5236; m.groove([(0.66 * math.cos(a), 0.66 * math.sin(a)), (0.92 * math.cos(a), 0.92 * math.sin(a))], 0.020, 0.03, 0.6)
+    m.disc(0, 0, 0.64, 0.26, WHITE, bev=0.04, dirt=0.15); m.disc(0, 0, 0.56, 0.23, "#2a2019", bev=0, under=True)
+    for k in range(120):
+        a, q = m.r.uniform(0, math.tau), 0.60 * math.sqrt(m.r.random()); x, y = q * math.cos(a), q * math.sin(a); z = 0.42 + 0.34 * (1 - q / 0.62)
+        leaf(m, x, y, m.r.uniform(0, math.tau), 0.20 * m.r.uniform(0.8, 1.2), 0.055, z, z + 0.04, "#23502f", ("#5f9a52", "#74a84f", "#4d8a56")[k % 3], bend=m.r.uniform(-0.5, 0.5))
+    done(m, "tree", 0.1, 0.05)
+
+
+def tram():                                      # 8 m: car that runs through the spokes, nose up
+    m = M(29, 224); hull = [(-0.20, -0.90), (0.20, -0.90), (0.33, -0.72), (0.35, 0.72), (0.22, 0.90), (-0.22, 0.90), (-0.35, 0.72), (-0.33, -0.72)]
+    m.poly(hull, 0.30, WHITE, bev=0.10, gloss=0.4, dirt=0.15); m.poly([(-0.20, -0.80), (0.20, -0.80), (0.26, -0.62), (-0.26, -0.62)], 0.34, "#10222a", bev=0.03, gloss=1.0, dirt=0)
+    for i in range(4): y = -0.42 + i * 0.30; m.box(0, y, 0.22, 0.115, 0.34, "#17303a", r=0.04, bev=0.02, gloss=1.0, dirt=0)
+    for s in (-1, 1): m.box(s * 0.30, 0.03, 0.022, 0.62, 0.33, TEAL, bev=0.01, dirt=0.1); m.lamp(s * 0.14, -0.86, 0.030, "#eaf8ff", 1.0, 2.8); m.lamp(s * 0.14, 0.86, 0.022, RED, 0.9, 2.6)
+    done(m, "tram", 0.15, 0.15)
+
+
+def board_():                                    # 1.6 m: hover board of the long corridors, nose up
+    m = M(30, 80); m.box(0, 0, 0.30, 0.80, 0.10, DARK, r=0.28, bev=0.05, gloss=0.4); m.box(0, 0, 0.21, 0.66, 0.12, GREY, r=0.18, bev=0.02)
+    for s in (-1, 1): m.lamp(0, s * 0.70, 0.06, TEAL, 1.0, 2.2); m.box(s * 0.26, 0, 0.015, 0.45, 0.13, TEAL, bev=0.005)
+    done(m, "hover", 0.2, 0.2)
+
+
+ALL = {f.__name__: f for f in (counter, terminal, holotable, crate1, crate2, container, barrels, bench, rack, engine, sofa, table, bar, bed, desk, server, loader, pump, pillar, helm, medbed, reactor, board, stall, clamp, fountain, tree, tram)}
+ALL["hover"] = board_
 ALL |= {"plant1": plant("plant1", 15, 9, 0.62), "plant2": plant("plant2", 16, 13, 0.92)}
 if __name__ == "__main__":
     run(ALL)

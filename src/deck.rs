@@ -1,44 +1,42 @@
 //! Rooms that the player can walk through: stations, great ships that travel from star to star, and the player's own ship
 //! when it is large enough. Plan, furniture, people and movement. No drawing here; see `hall.rs`.
 //!
-//! Everything is measured in metres from the upper left corner of the plan. One cell is one square metre.
+//! Everything is measured in metres. Floors are slabs of any shape (see `shape.rs`); where slabs overlap there is no wall.
+//! `plan.rs` lays them out.
 
 use crate::arms::{Arm, Field, Fray};
-use crate::decks::PROPS;
-use crate::galaxy::Port;
+use crate::decks::{CITY, OUTLINES, PROPS, SPANS};
 use crate::kinds::{Faction, Hull};
-use crate::people::{Crew, Person, Role};
+use crate::people::{Person, Role};
 use crate::rng::{derive, Rng};
 use macroquad::math::{vec2, Rect, Vec2};
-use std::f32::consts::{FRAC_PI_2, PI};
+use crate::shape::{Block, Shape};
+use std::collections::{BinaryHeap, HashMap};
 
 /// Metres per second. A brisk walk, or long halls would get dull.
 const WALK: f32 = 4.6;
 /// Half the width of a person.
 const BODY: f32 = 0.34;
+/// How close two people come to each other.
+const APART: f32 = 0.78;
 /// How close somebody or something must be to use it.
 const REACH: f32 = 1.7;
 /// Ships up to this length stand inside the hangar; longer ones wait outside at an airlock.
 pub const INDOORS: f32 = 40.0;
 
+/// The covering of a floor.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Tile { Void, Wall, Window, Floor, Hangar, Lounge }
-
-impl Tile {
-    pub fn open(self) -> bool {
-        matches!(self, Tile::Floor | Tile::Hangar | Tile::Lounge)
-    }
-}
+pub enum Tile { Floor, Hangar, Lounge }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Room { Hangar, Hall, Market, Services, Shipyard, Outfitting, Lounge, Missions, Office, Bridge, Engines, Quarters, Mess, Sickbay, Hold, Lab, Cockpit, Shields, Weapons, Air, Airlock, Armoury }
+pub enum Room { Hangar, Hall, Market, Services, Shipyard, Outfitting, Lounge, Missions, Office, Bridge, Engines, Quarters, Mess, Sickbay, Hold, Lab, Cockpit, Shields, Weapons, Air, Airlock, Armoury, Garden, Farm, Homes, Cafe, View, Plaza, Line, Factory, Assembly, Refinery, Arcade }
 
 impl Room {
     pub fn name(self) -> &'static str {
-        ["Hangar", "Concourse", "Market", "Services", "Shipyard", "Outfitting", "Crew lounge", "Mission office", "Harbourmaster", "Bridge", "Reactor", "Quarters", "Mess", "Sick bay", "Cargo hold", "Laboratory", "Cockpit", "Shield room", "Weapon control", "Life support", "Airlock", "Armoury"][self as usize]
+        ["Hangar", "Concourse", "Market", "Services", "Shipyard", "Outfitting", "Crew lounge", "Mission office", "Harbourmaster", "Bridge", "Reactor", "Quarters", "Mess", "Sick bay", "Cargo hold", "Laboratory", "Cockpit", "Shield room", "Weapon control", "Life support", "Airlock", "Armoury", "Garden", "Farm", "Homes", "Cafe", "Observatory", "Plaza", "Tram line", "Factory", "Assembly hall", "Refinery", "Arcade"][self as usize]
     }
     pub fn icon(self) -> &'static str {
-        ["shipyard", "station", "market", "services", "shipyard", "fit", "crew", "mission", "news", "computers", "engine", "commander", "food", "medicine", "cargo", "sample", "computers", "shield", "weapons", "oxygen", "undock", "weapons"][self as usize]
+        ["shipyard", "station", "market", "services", "shipyard", "fit", "crew", "mission", "news", "computers", "engine", "commander", "food", "medicine", "cargo", "sample", "computers", "shield", "weapons", "oxygen", "undock", "weapons", "bio_samples", "food", "commander", "food", "scan", "station", "route", "mod_repair", "fit", "fuel", "games"][self as usize]
     }
     /// What one finds there, in a few words.
     pub fn about(self) -> &'static str {
@@ -53,36 +51,109 @@ impl Room {
             Room::Missions => "Paid work",
             Room::Office => "News and permits",
             Room::Armoury => "Weapons and vehicles",
+            Room::Garden => "Trees and fresh air",
+            Room::Farm => "Food for everybody",
+            Room::Factory => "Presses and conveyors",
+            Room::Assembly => "Robots build robots",
+            Room::Refinery => "From ore to fuel",
+            Room::Arcade => "Games for a few coins",
+            Room::Homes => "People live here",
+            Room::Cafe => "Drinks and rumours",
+            Room::View => "The best view",
+            Room::Plaza => "Everybody meets here",
+            Room::Line => "To the far districts",
             _ => "Part of the ship",
         }
     }
+    /// Places that one passes through: no door, no sign.
+    pub fn open(self) -> bool {
+        matches!(self, Room::Hall | Room::Line | Room::Plaza)
+    }
     /// Colour of its lamps, for people who like it warm.
-    fn lamp(self) -> [f32; 3] {
+    pub fn lamp(self) -> [f32; 3] {
         match self {
             Room::Market => [1.0, 0.84, 0.62],
             Room::Services | Room::Hold => [1.0, 0.90, 0.72],
-            Room::Lounge => [1.0, 0.58, 0.42],
-            Room::Mess | Room::Quarters => [1.0, 0.78, 0.56],
+            Room::Lounge | Room::Cafe => [1.0, 0.58, 0.42],
+            Room::Mess | Room::Quarters | Room::Homes => [1.0, 0.78, 0.56],
             Room::Shipyard | Room::Bridge | Room::Cockpit | Room::Shields => [0.52, 0.76, 1.0],
-            Room::Engines => [0.42, 0.78, 1.0],
+            Room::Engines | Room::View => [0.42, 0.78, 1.0],
             Room::Sickbay | Room::Lab | Room::Air => [0.80, 1.0, 0.96],
             Room::Outfitting | Room::Airlock => [0.90, 0.92, 1.0],
             Room::Weapons | Room::Armoury => [1.0, 0.72, 0.60],
             Room::Missions | Room::Office => [0.94, 0.90, 0.80],
             Room::Hangar => [0.84, 0.90, 1.0],
-            Room::Hall => [0.92, 0.95, 1.0],
+            Room::Hall | Room::Line => [0.92, 0.95, 1.0],
+            Room::Plaza => [1.0, 0.95, 0.84],
+            Room::Garden => [0.92, 1.0, 0.78],
+            Room::Farm => [0.95, 0.62, 0.95],
+            Room::Factory | Room::Refinery => [1.0, 0.82, 0.58],
+            Room::Assembly => [0.86, 0.94, 1.0],
+            Room::Arcade => [0.72, 0.50, 1.0],
         }
     }
 }
 
+/// A room or a street. `hub` is a free place in it, `into` points from its door inwards, and `part` tells which district
+/// of the station it belongs to: 0 is the core.
 #[derive(Clone, Debug)]
-pub struct Zone { pub room: Room, pub area: Rect, pub door: Option<Vec2> }
+pub struct Zone { pub room: Room, pub area: Rect, pub door: Option<Vec2>, pub into: Vec2, pub hub: Vec2, pub part: u8 }
+
+/// A piece of floor. `glass` tells which of its sides are windows; on a `swift` one people ride.
+#[derive(Clone, Debug)]
+pub struct Slab { pub shape: Shape, pub floor: Tile, pub zone: usize, pub glass: [bool; 4], pub swift: bool, pub bounds: Rect }
+
+/// A straight piece of wall; `inward` points onto the floor.
+#[derive(Clone, Copy, Debug)]
+pub struct Edge { pub a: Vec2, pub b: Vec2, pub inward: Vec2, pub glass: bool }
 
 #[derive(Clone, Copy, Debug)]
-pub struct Prop { pub kind: &'static str, pub pos: Vec2, pub turn: f32, half: Vec2 }
+pub struct Prop { pub kind: &'static str, pub pos: Vec2, pub turn: f32, pub half: Vec2 }
+
+impl Prop {
+    pub fn block(&self) -> Block {
+        Block::new(self.pos, self.half, self.turn)
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Lamp { pub pos: Vec2, pub color: [f32; 3], pub reach: f32, pub zone: usize }
+
+/// What somebody does with their body.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Pose { Stand, Sit, Lie, Work, Talk }
+
+/// A stool, a sofa, a bed, or a place in front of a machine. `way` is where one stands before sitting down.
+#[derive(Clone, Copy, Debug)]
+pub struct Seat { pub pos: Vec2, pub face: f32, pub pose: Pose, pub way: Vec2, pub zone: usize, pub at: &'static str }
+
+/// A point of the net of paths, with the points that can be reached from it in a straight line.
+#[derive(Clone, Debug)]
+pub struct Node { pub pos: Vec2, pub links: Vec<(u32, f32)> }
+
+/// A quick hash for the numbers of a square. The usual one guards against attacks and is four times slower.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Quick(u64);
+impl std::hash::Hasher for Quick {
+    fn finish(&self) -> u64 {
+        self.0 ^ self.0 >> 29
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        bytes.iter().for_each(|b| self.write_i32(*b as i32));
+    }
+    fn write_i32(&mut self, n: i32) {
+        self.0 = (self.0.rotate_left(23) ^ n as u32 as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+}
+pub(crate) type Grid = HashMap<(i32, i32), Near, std::hash::BuildHasherDefault<Quick>>;
+
+/// Which slabs, props and walls lie in a square of `CELL` metres.
+#[derive(Default)]
+pub(crate) struct Near { pub slabs: Vec<u32>, pub props: Vec<u32>, pub edges: Vec<u32> }
+pub(crate) const CELL: f32 = 12.0;
+pub(crate) fn cell(p: Vec2) -> (i32, i32) {
+    ((p.x / CELL).floor() as i32, (p.y / CELL).floor() as i32)
+}
 
 /// What a desk, a console or a hatch is good for.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -98,8 +169,12 @@ pub enum Use {
     /// One of the pages of the ship computer.
     Ship(usize),
     Chart,
-    /// Through the gate of a land station, onto the ground.
+    /// Through the gate of a land station, onto the ground, or out of a house.
     Outside,
+    /// To the next floor of a house.
+    Lift,
+    /// A game for the pilot.
+    Play,
 }
 
 #[derive(Clone, Debug)]
@@ -107,13 +182,25 @@ pub struct Desk { pub what: Use, pub pos: Vec2, pub spot: Vec2, pub title: &'sta
 
 /// Somebody on the deck. Those with a post stay there.
 #[derive(Clone, Debug)]
-pub struct Folk { pub faction: Faction, pub look: u8, pub pos: Vec2, pub face: f32, pub steps: f32, pub moving: bool, pub(crate) path: Vec<Vec2>, wait: f32, post: bool, pub(crate) room: usize,
+pub struct Folk { pub faction: Faction, pub look: u8, pub pos: Vec2, pub face: f32, pub steps: f32, pub moving: bool, pub(crate) path: Vec<Vec2>, pub(crate) wait: f32, pub(crate) post: bool, pub(crate) room: usize,
     /// On the own ship: number of the officer, or `HAND` and more for the hands.
     pub crew: Option<usize>, pub name: String, pub home: usize,
     /// The room where they were sent, and how well they feel, 0 to 1.
     pub job: Option<usize>, pub health: f32,
     /// Carries a weapon in the open, and seconds until it fires again.
     pub armed: Option<Arm>, pub(crate) gun: f32,
+    /// What they do now, and the seat that they use or walk to.
+    pub pose: Pose, pub(crate) seat: Option<usize>,
+    /// Who they are; see `who`.
+    pub seed: u64, pub role: Role,
+    /// Busy with somebody or something for so many seconds, and seconds since the pilot was greeted.
+    pub(crate) hold: f32, pub(crate) greeted: f32,
+    /// Speed on foot or on a tram, metres per second.
+    pub pace: f32,
+    /// Has left the path to go around the pilot.
+    pub(crate) aside: bool,
+    /// How long the pilot has held them up, in seconds that fade, and how loudly they have complained about it.
+    pub vexed: f32, pub(crate) fret: u8,
 }
 
 /// Crew without a name of their own have numbers from here on.
@@ -121,7 +208,17 @@ pub const HAND: usize = 100;
 
 impl Folk {
     pub fn new(faction: Faction, look: u8, pos: Vec2, room: usize) -> Folk {
-        Folk { faction, look, pos, face: 0.0, steps: 0.0, moving: false, path: vec![], wait: 0.0, post: false, room, crew: None, name: String::new(), home: room, job: None, health: 1.0, armed: None, gun: 0.0 }
+        Folk { faction, look, pos, face: 0.0, steps: 0.0, moving: false, path: vec![], wait: 0.0, post: false, room, crew: None, name: String::new(), home: room, job: None, health: 1.0, armed: None, gun: 0.0, pose: Pose::Stand, seat: None, seed: 0, role: Role::Settler, hold: 0.0, greeted: 99.0, pace: 0.0, aside: false, vexed: 0.0, fret: 0 }
+    }
+    /// Name, rank and home, made up from the seed whenever somebody asks.
+    pub fn who(&self) -> Person {
+        Person::new(self.seed, self.faction, self.role)
+    }
+    pub fn mind(&self) -> crate::mind::Mind {
+        crate::mind::Mind::of(self.faction, self.seed)
+    }
+    pub fn idle(&self) -> bool {
+        self.path.is_empty() && self.job.is_none() && self.hold <= 0.0
     }
 }
 
@@ -144,725 +241,540 @@ pub fn hands(hull: Hull) -> usize {
     [0, 1, 1, 3, 4, 5, 6, 9, 11, 14][hull as usize]
 }
 
-/// Rooms on both sides of the corridor, width and depth of a room, width of the corridor, length of stern and bow.
-#[allow(clippy::type_complexity)]
-fn layout(hull: Hull, faction: Faction) -> (Vec<Room>, i32, i32, i32, i32, i32) {
+/// The rooms of a ship besides reactor, corridor and controls.
+fn layout(hull: Hull, faction: Faction) -> Vec<Room> {
     use Room::*;
-    let (mut rooms, wide, rh, hall, stern, bow) = match hull {
-        Hull::Drone => (vec![Shields, Air], 4, 3, 2, 4, 4),
-        Hull::Fighter => (vec![Quarters, Weapons, Shields, Air], 5, 4, 2, 5, 5),
-        Hull::Sloop => (vec![Quarters, Hold, Shields, Weapons, Air, Airlock], 6, 5, 2, 6, 6),
-        Hull::Freighter => (vec![Quarters, Hold, Mess, Hold, Shields, Hold, Air, Airlock], 9, 7, 3, 9, 11),
-        Hull::Frigate => (vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock], 9, 7, 3, 11, 11),
-        Hull::Destroyer => (vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab], 10, 8, 4, 11, 12),
-        Hull::Cruiser => (vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Hold, Quarters], 10, 8, 4, 11, 12),
-        Hull::Battleship => (vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Shields, Quarters], 13, 11, 6, 15, 16),
-        Hull::Capital => (vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Shields, Quarters, Hold, Air], 13, 11, 6, 15, 16),
-        Hull::Titan => (vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Shields, Quarters, Hold, Air, Weapons, Quarters], 13, 11, 6, 15, 16),
+    let mut rooms = match hull {
+        Hull::Drone => vec![Shields, Air],
+        Hull::Fighter => vec![Quarters, Weapons, Shields, Air],
+        Hull::Sloop => vec![Quarters, Hold, Shields, Weapons, Air, Airlock],
+        Hull::Freighter => vec![Quarters, Hold, Mess, Hold, Shields, Hold, Air, Airlock],
+        Hull::Frigate => vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock],
+        Hull::Destroyer => vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab],
+        Hull::Cruiser => vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Hold, Quarters],
+        Hull::Battleship => vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Shields, Quarters],
+        Hull::Capital => vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Shields, Quarters, Hold, Air],
+        Hull::Titan => vec![Quarters, Mess, Sickbay, Hold, Shields, Weapons, Air, Airlock, Weapons, Lab, Shields, Quarters, Hold, Air, Weapons, Quarters],
     };
     let mut r = Rng(derive(0x1A10, hull as u64 * 3 + faction as u64));
     for i in (1..rooms.len()).rev() {
         rooms.swap(i, r.below(i + 1));
     }
-    (rooms, wide, rh, hall, stern, bow)
+    rooms
 }
 /// The rooms of a ship in the order of the zones of its deck.
 pub fn rooms_of(hull: Hull, faction: Faction) -> Vec<Room> {
     let mut v = vec![Room::Engines, Room::Hall, if hull < Hull::Freighter { Room::Cockpit } else { Room::Bridge }];
-    v.extend(layout(hull, faction).0);
+    v.extend(layout(hull, faction));
     v
 }
 
 /// Which place this is; a new one is built when it changes.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Site { Station { system: usize, body: usize, hull: Hull }, Own(Hull, Faction) }
+pub enum Site { Station { system: usize, body: usize, hull: Hull }, Own(Hull, Faction),
+    /// A floor of a building in a town: number of the building, what it is, and the floor from 0.
+    House { id: u64, kind: crate::indoors::House, floor: u8 } }
+
+/// The ship of the player in the hangar, nose to the left.
+#[derive(Clone, Copy, Debug)]
+pub struct Moored { pub pos: Vec2, pub long: f32, pub hull: Hull, pub faction: Faction }
+
+impl Moored {
+    /// How far the ship with its wings and engines reaches up and down at a place along it; nothing beyond bow and stern.
+    pub fn reach(&self, x: f32) -> Option<(f32, f32)> {
+        let (a, b) = profile(&SPANS, self.hull, self.faction, (x - self.pos.x) / (self.long * 1.04) + 0.5)?;
+        // Nose to the left, so what is on the right of the pilot lies above
+        Some((b * self.long * 0.52, a * self.long * 0.52))
+    }
+    pub(crate) fn holds(&self, p: Vec2, more: f32) -> bool {
+        let d = p.y - self.pos.y;
+        [-more, 0.0, more].iter().any(|m| self.reach(p.x + m).is_some_and(|(up, down)| d > -up - more && d < down + more))
+    }
+}
+/// Left and right reach of a hull, from 0 at the bow to 1 at the stern, as a part of half its length.
+pub fn outline(hull: Hull, faction: Faction, k: f32) -> Option<(f32, f32)> {
+    profile(&OUTLINES, hull, faction, k)
+}
+fn profile(table: &[[(f32, f32); 64]; 30], hull: Hull, faction: Faction, k: f32) -> Option<(f32, f32)> {
+    let line = &table[hull as usize * 3 + faction as usize];
+    let f = k * 63.0;
+    if !(0.0..=63.0).contains(&f) {
+        return None;
+    }
+    let (i, t) = ((f as usize).min(62), f.fract());
+    // Between the hull and its engines a picture may show a gap; the frame runs through it
+    let at = |i: usize| {
+        let there = |p: &(f32, f32)| p.0 + p.1 > 0.01;
+        let ends = (line[..=i].iter().rev().find(|p| there(p)), line[i..].iter().find(|p| there(p)));
+        match ends { (Some(a), Some(b)) => (a.0.min(b.0), a.1.min(b.1)), _ => (0.0, 0.0) }
+    };
+    let (a, b) = (at(i), at(i + 1));
+    let r = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+    (r.0 + r.1 > 0.01).then_some(r)
+}
 
 pub struct Deck {
     pub site: Site,
     pub faction: Faction,
-    pub w: usize,
-    pub h: usize,
-    cells: Vec<Tile>,
+    /// The smallest box around all floors.
+    pub bounds: Rect,
+    pub slabs: Vec<Slab>,
+    pub edges: Vec<Edge>,
     pub zones: Vec<Zone>,
     pub props: Vec<Prop>,
     pub lamps: Vec<Lamp>,
     pub desks: Vec<Desk>,
+    pub seats: Vec<Seat>,
     pub folk: Vec<Folk>,
-    /// Where the ship of the player stands, nose to the left, if it fits inside: middle and length.
-    pub ship: Option<(Vec2, f32)>,
+    pub nodes: Vec<Node>,
+    pub(crate) grid: Grid,
+    /// Where the ship of the player stands, if it fits inside.
+    pub ship: Option<Moored>,
+    /// Where it waits outside otherwise: the lock, and the direction out of it.
+    pub berth: Option<(Vec2, Vec2)>,
+    /// On the own ship: length of the hull around the rooms. Larger than life for the smallest ones.
+    pub long: f32,
     pub pos: Vec2,
     pub vel: Vec2,
     pub face: f32,
     pub steps: f32,
     pub time: f32,
-    /// Where the pilot walks by themselves after a tap on the map.
+    /// Where the pilot walks by themselves after a tap on the map, and how fast.
     pub path: Vec<Vec2>,
+    pub pace: f32,
     /// Health of the pilot, 0 to 1, and whoever fights on board.
     pub health: f32,
     pub fray: Fray,
+    pub social: crate::social::Social,
+    /// Share of the people who belong to the faction of the place, and how many come and go.
+    pub(crate) mix: f32,
+    pub(crate) crowd: usize,
     pub(crate) rng: Rng,
 }
 
-fn half(kind: &str) -> Vec2 {
-    let k = if matches!(kind, "table" | "plant1" | "plant2") { 0.36 } else { 0.46 };
-    PROPS.iter().find(|p| p.0 == kind).map_or(Vec2::splat(0.5), |p| vec2(p.5, p.5 * p.4 as f32 / p.3 as f32) * k)
-}
-fn around(p: Vec2, h: Vec2) -> Rect {
-    Rect::new(p.x - h.x, p.y - h.y, h.x * 2.0, h.y * 2.0)
-}
-fn swap(h: Vec2, turn: f32) -> Vec2 {
-    if turn.sin().abs() > 0.7 { vec2(h.y, h.x) } else { h }
+pub(crate) fn half(kind: &str) -> Vec2 {
+    let k = if matches!(kind, "table" | "plant1" | "plant2" | "tree") { 0.36 } else { 0.46 };
+    PROPS.iter().chain(&CITY).find(|p| p.0 == kind).map_or(Vec2::splat(0.5), |p| vec2(p.5, p.5 * p.4 as f32 / p.3 as f32) * k)
 }
 
-struct Build { d: Deck, keep: Vec<Rect>, seed: u64,
-    /// Share of the people who belong to the faction of the place.
-    mix: f32 }
-
-/// A room as seen from its back wall: x from the middle, y towards the door.
-#[derive(Clone, Copy)]
-struct Nook { area: Rect, flip: bool }
-
-impl Nook {
-    fn at(&self, x: f32, y: f32) -> Vec2 {
-        let mid = self.area.x + self.area.w * 0.5;
-        if self.flip { vec2(mid - x, self.area.y + self.area.h - y) } else { vec2(mid + x, self.area.y + y) }
-    }
-    fn turn(&self, t: f32) -> f32 {
-        if self.flip { t + PI } else { t }
-    }
-}
-
-impl Build {
-    fn new(site: Site, faction: Faction, seed: u64, w: usize, h: usize) -> Build {
-        let d = Deck { site, faction, w, h, cells: vec![Tile::Void; w * h], zones: vec![], props: vec![], lamps: vec![], desks: vec![], folk: vec![], ship: None, pos: Vec2::ZERO, vel: Vec2::ZERO, face: 0.0, steps: 0.0, time: 0.0, path: vec![], health: 1.0, fray: Fray::default(), rng: Rng(derive(seed, 0xDEC)) };
-        Build { d, keep: vec![], seed, mix: 0.8 }
-    }
-    fn set(&mut self, x: i32, y: i32, t: Tile) {
-        if x >= 0 && y >= 0 && (x as usize) < self.d.w && (y as usize) < self.d.h {
-            self.d.cells[y as usize * self.d.w + x as usize] = t;
-        }
-    }
-    /// A room with walls around it. Lamps hang in a grid.
-    fn carve(&mut self, room: Room, x: i32, y: i32, w: i32, h: i32, t: Tile) -> usize {
-        for cy in y - 1..=y + h {
-            for cx in x - 1..=x + w {
-                let inside = cx >= x && cy >= y && cx < x + w && cy < y + h;
-                if inside {
-                    self.set(cx, cy, t);
-                } else if self.d.tile(cx, cy) == Tile::Void {
-                    self.set(cx, cy, Tile::Wall);
-                }
+/// Follows a path without stopping at its corners. On long straight runs of a tram line the speed rises, and falls in time.
+fn glide(d: &Deck, pos: &mut Vec2, path: &mut Vec<Vec2>, pace: &mut f32, walk: f32, dt: f32) -> Vec2 {
+    let mut left = 0.0;
+    if d.swift(*pos) {
+        let (mut p, mut way) = (*pos, Vec2::ZERO);
+        for q in path.iter() {
+            let go = (*q - p).normalize_or_zero();
+            if way != Vec2::ZERO && go.dot(way) < 0.85 || !d.swift(*q) {
+                break;
             }
-        }
-        let area = Rect::new(x as f32, y as f32, w as f32, h as f32);
-        let zone = self.d.zones.len();
-        self.d.zones.push(Zone { room, area, door: None });
-        let (nx, ny) = ((area.w / 7.5).ceil().max(1.0), (area.h / 7.5).ceil().max(1.0));
-        let tint = self.d.faction.color();
-        for i in 0..nx as i32 {
-            for j in 0..ny as i32 {
-                let pos = vec2(area.x + area.w * (i as f32 + 0.5) / nx, area.y + area.h * (j as f32 + 0.5) / ny);
-                let c = room.lamp();
-                let k = if matches!(room, Room::Lounge | Room::Quarters | Room::Engines | Room::Bridge) { 0.72 } else { 0.95 };
-                let color = [0, 1, 2].map(|n| (c[n] * 0.84 + tint[n] * 0.16) * k);
-                self.d.lamps.push(Lamp { pos, color, reach: 7.6, zone });
-            }
-        }
-        zone
-    }
-    /// Opens the wall between a room and the hall beside it.
-    fn door(&mut self, zone: usize, x: i32, y: i32) {
-        for dx in -1..=1 {
-            self.set(x + dx, y, Tile::Floor);
-        }
-        let p = vec2(x as f32 + 0.5, y as f32 + 0.5);
-        self.d.zones[zone].door = Some(p);
-        self.keep.push(around(p, vec2(1.7, 2.6)));
-    }
-    /// A narrow door for small ships.
-    fn hatch(&mut self, zone: usize, x: i32, y: i32) {
-        self.set(x, y, Tile::Floor);
-        let p = vec2(x as f32 + 0.5, y as f32 + 0.5);
-        self.d.zones[zone].door = Some(p);
-        self.keep.push(around(p, vec2(0.7, 1.7)));
-    }
-    fn glass(&mut self, x: i32, y: i32, w: i32, h: i32) {
-        for cy in y..y + h {
-            for cx in x..x + w {
-                self.set(cx, cy, Tile::Window);
-            }
+            left += p.distance(*q);
+            (p, way) = (*q, if go == Vec2::ZERO { way } else { go });
         }
     }
-    /// Places furniture, if there is room and nothing important would be blocked.
-    fn put(&mut self, kind: &'static str, pos: Vec2, turn: f32) -> bool {
-        let h = swap(half(kind), turn);
-        let r = around(pos, h);
-        let on_floor = [(r.x, r.y), (r.x + r.w, r.y), (r.x, r.y + r.h), (r.x + r.w, r.y + r.h), (pos.x, pos.y)].iter().all(|(x, y)| self.d.tile(x.floor() as i32, y.floor() as i32).open());
-        if !on_floor || self.keep.iter().any(|k| k.overlaps(&r)) || self.d.props.iter().any(|p| around(p.pos, p.half + 0.12).overlaps(&r)) {
-            return false;
+    let most = if left > 40.0 || *pace > walk * 1.2 { (walk + left * 0.9).min(300.0) } else { walk };
+    *pace = if *pace < walk { walk } else { *pace + (*pace * 1.1 + 2.0) * dt }.min(most);
+    let (mut go, start) = (*pace * dt, *pos);
+    while let Some(next) = path.first().copied() {
+        let far = next.distance(*pos);
+        if far > go {
+            *pos += (next - *pos) / far * go;
+            break;
         }
-        self.d.props.push(Prop { kind, pos, turn, half: h });
-        true
+        go -= far;
+        *pos = next;
+        path.remove(0);
     }
-    /// Against the wall on the left (-1) or right (1) of a nook, `y` metres from the back.
-    fn side(&mut self, n: Nook, kind: &'static str, side: f32, y: f32, turn: f32) -> bool {
-        let h = swap(half(kind), turn);
-        let x = side * (n.area.w * 0.5 - h.x - 0.25);
-        self.put(kind, n.at(x, y.max(h.y + 0.2)), n.turn(turn))
-    }
-    /// The desk with its keeper at the back of the room, and a free way from there to the door.
-    #[allow(clippy::too_many_arguments)]
-    fn keeper(&mut self, n: Nook, kind: &'static str, what: Use, title: &'static str, verb: &'static str, person: Person) {
-        let h = half(kind);
-        let turn = if kind == "desk" { PI } else { 0.0 };
-        let y = h.y / 0.46 * 0.5 + if kind == "bar" { 0.1 } else { 0.85 };
-        // Nothing may have taken the place yet
-        self.put(kind, n.at(0.0, y), n.turn(turn));
-        let front = y + h.y + 0.9;
-        let stand = n.at(0.0, if kind == "bar" { y - 0.25 } else { (y - 0.62).max(0.6) });
-        let spot = n.at(0.0, front);
-        let end = n.at(0.0, n.area.h);
-        self.keep.push(Rect::new(spot.x - 1.25, spot.y.min(end.y) - if n.flip { 0.0 } else { 0.4 }, 2.5, (end.y - spot.y).abs() + 0.4));
-        self.staff(&person, stand, n.turn(FRAC_PI_2));
-        self.d.desks.push(Desk { what, pos: stand, spot, title, verb, person: Some(person) });
-    }
-    fn staff(&mut self, p: &Person, pos: Vec2, face: f32) {
-        let look = if matches!(p.role, Role::Commander | Role::Harbourmaster | Role::Governor) { 4 } else { 1 + (p.seed % 3) as u8 };
-        let room = self.d.zone(pos).unwrap_or(0);
-        self.d.folk.push(Folk { face, post: true, ..Folk::new(p.faction, look, pos, room) });
-    }
-    fn person(&self, n: u64, role: Role) -> Person {
-        let f = if Rng(derive(self.seed, 0xFA + n)).chance(0.88) { self.d.faction } else { Faction::ALL[(derive(self.seed, n) % 3) as usize] };
-        Person::new(derive(self.seed, 0xDE5C + n), f, role)
-    }
-    /// People who come and go.
-    fn crowd(&mut self, n: usize) {
-        for _ in 0..n {
-            // Every other one is on the way somewhere
-            let halls: Vec<usize> = self.d.zones.iter().enumerate().filter(|z| z.1.room == Room::Hall).map(|z| z.0).collect();
-            let room = if self.d.rng.chance(0.5) && !halls.is_empty() { self.d.rng.pick(&halls) } else { self.d.rng.below(self.d.zones.len()) };
-            let Some(pos) = self.d.somewhere(room) else { continue };
-            let faction = if self.d.rng.chance(self.mix) { self.d.faction } else { Faction::ALL[self.d.rng.below(3)] };
-            let look = 1 + self.d.rng.below(3) as u8;
-            let (face, wait) = (self.d.rng.angle(), self.d.rng.range(0.0, 8.0));
-            self.d.folk.push(Folk { face, wait, ..Folk::new(faction, look, pos, room) });
-        }
-    }
-
-    /// Furniture for the small rooms of small ships: along the back wall and the sides.
-    fn pack(&mut self, room: Room, n: Nook) {
-        let quarter = FRAC_PI_2;
-        let list: &[(&'static str, f32, f32, f32)] = match room {
-            Room::Quarters => &[("bed", -1.0, 0.0, 0.0), ("bed", 1.0, 0.0, 0.0), ("plant1", 1.0, 3.6, 0.0)],
-            Room::Hold => &[("crate2", -1.0, 0.0, 0.0), ("barrels", 1.0, 0.0, 0.0), ("crate1", -1.0, 3.2, 0.0), ("crate1", 1.0, 3.2, 0.0)],
-            Room::Shields => &[("emitter", -1.0, 0.0, 0.0), ("terminal", 1.0, 0.0, 0.0), ("terminal", 1.0, 2.4, quarter)],
-            Room::Weapons => &[("breech", -1.0, 0.0, 0.0), ("rack", 1.0, 1.0, -quarter), ("breech", 1.0, 0.0, 0.0)],
-            Room::Air => &[("scrubber", -1.0, 0.0, 0.0), ("pump", 1.0, 0.0, 0.0), ("plant1", 1.0, 3.0, 0.0)],
-            Room::Airlock => &[("locker", -1.0, 0.0, 0.0), ("locker", 1.0, 0.0, 0.0), ("crate1", -1.0, 3.2, 0.0)],
-            _ => &[],
-        };
-        for (kind, side, y, turn) in list {
-            let y = y.min(n.area.h - swap(half(kind), *turn).y - 0.3);
-            self.side(n, kind, *side, y, *turn);
-        }
-    }
-
-    fn furnish(&mut self, room: Room, n: Nook) {
-        let (w, h) = (n.area.w * 0.5, n.area.h);
-        let quarter = FRAC_PI_2;
-        let list: &[(&'static str, f32, f32, f32)] = match room {
-            Room::Market => &[("stall", -1.0, 5.4, quarter), ("stall", 1.0, 5.4, -quarter), ("crate2", -1.0, 1.7, 0.0), ("container", 1.0, 1.4, 0.0), ("barrels", 1.0, 9.0, 0.0), ("crate1", -1.0, 9.0, 0.0)],
-            Room::Services => &[("pump", -1.0, 1.4, 0.0), ("pump", -1.0, 3.8, 0.0), ("bench", 1.0, 5.2, -quarter), ("barrels", 1.0, 1.5, 0.0), ("medbed", -1.0, 7.4, 0.0)],
-            Room::Shipyard => &[("holotable", -1.0, 4.4, 0.0), ("holotable", 1.0, 4.4, 0.0), ("terminal", -1.0, 1.0, 0.0), ("terminal", 1.0, 1.0, 0.0), ("plant2", -1.0, 8.4, 0.0), ("plant2", 1.0, 8.4, 0.0)],
-            Room::Outfitting => &[("engine", -1.0, 3.6, quarter), ("rack", 1.0, 2.4, -quarter), ("rack", 1.0, 5.9, -quarter), ("crate1", -1.0, 7.4, 0.0), ("bench", -1.0, 9.6, 0.0)],
-            Room::Lounge => &[("table", -1.0, 5.6, 0.0), ("table", 1.0, 5.6, 0.0), ("sofa", -1.0, 8.8, PI), ("sofa", 1.0, 8.8, PI), ("plant1", -1.0, 1.2, 0.0), ("plant1", 1.0, 1.2, 0.0)],
-            Room::Missions => &[("board", -1.0, 0.8, 0.0), ("board", 1.0, 0.8, 0.0), ("sofa", -1.0, 5.4, -quarter), ("holotable", 1.0, 5.2, 0.0), ("terminal", -1.0, 8.4, quarter)],
-            Room::Office => &[("server", -1.0, 1.4, 0.0), ("plant2", 1.0, 1.4, 0.0), ("sofa", 1.0, 5.4, quarter), ("table", -1.0, 5.6, 0.0), ("plant1", -1.0, 9.0, 0.0)],
-            Room::Quarters => &[("bed", -1.0, 1.6, 0.0), ("bed", 1.0, 1.6, 0.0), ("plant1", 1.0, 4.2, 0.0), ("desk", -1.0, 4.9, quarter), ("sofa", 1.0, 6.6, quarter)],
-            Room::Mess => &[("table", -1.0, 5.2, 0.0), ("table", 1.0, 5.2, 0.0), ("plant1", 1.0, 8.6, 0.0)],
-            Room::Sickbay => &[("medbed", -1.0, 1.7, 0.0), ("medbed", 1.0, 1.7, 0.0), ("server", -1.0, 5.6, quarter), ("terminal", 1.0, 5.4, -quarter), ("plant1", 1.0, 7.8, 0.0)],
-            Room::Hold => &[("container", -1.0, 1.4, 0.0), ("container", 1.0, 1.4, 0.0), ("container", -1.0, 4.0, 0.0), ("crate2", 1.0, 4.6, 0.0), ("loader", 1.0, 7.4, 0.0), ("barrels", -1.0, 6.8, 0.0)],
-            Room::Lab => &[("server", -1.0, 1.4, 0.0), ("rack", 1.0, 2.4, -quarter), ("holotable", -1.0, 5.0, 0.0), ("bench", 1.0, 6.2, -quarter)],
-            Room::Shields => &[("emitter", -1.0, 1.8, 0.0), ("emitter", 1.0, 1.8, 0.0), ("terminal", -1.0, 5.2, quarter), ("server", 1.0, 5.2, -quarter)],
-            Room::Weapons => &[("breech", -1.0, 1.6, 0.0), ("breech", 1.0, 1.6, 0.0), ("rack", -1.0, 5.0, quarter), ("terminal", 1.0, 5.0, -quarter)],
-            Room::Air => &[("scrubber", -1.0, 1.5, 0.0), ("scrubber", 1.0, 1.5, 0.0), ("pump", -1.0, 5.0, 0.0), ("plant2", 1.0, 5.0, 0.0)],
-            Room::Airlock => &[("locker", -1.0, 1.0, 0.0), ("locker", 1.0, 1.0, 0.0), ("crate1", -1.0, 4.6, 0.0), ("rack", 1.0, 4.6, -quarter)],
-            Room::Armoury => &[("rack", -1.0, 3.0, quarter), ("rack", 1.0, 3.0, -quarter), ("locker", -1.0, 6.4, quarter), ("locker", 1.0, 6.4, -quarter), ("crate1", -1.0, 9.2, 0.0)],
-            _ => &[],
-        };
-        for (kind, side, y, turn) in list {
-            // What stands far from the back wall moves up in a small room
-            let y = y.min(h - swap(half(kind), *turn).y - 0.3);
-            if w > swap(half(kind), *turn).x * 2.0 + 1.0 {
-                self.side(n, kind, *side, y, *turn);
-            }
-        }
-    }
+    *pos - start
 }
 
 impl Deck {
-    /// Inside a station or a travelling ship with a harbour.
-    pub fn station(site: Site, seed: u64, faction: Faction, port: Port, boss: Person, hull: Hull, people: usize) -> Deck {
-        let mut r = Rng(derive(seed, 0x9A11));
-        // Width and depth of the rooms, and width of the hall
-        let (wide, rh, hall) = match port {
-            Port::Outpost => (10, 9, 5),
-            Port::Refinery => (12, 10, 6),
-            Port::Ring => (13, 11, 8),
-            Port::Cylinder => (14, 11, 9),
-            Port::Capital => (12, 10, 6),
-            Port::Titan => (14, 12, 9),
-            Port::Ground => (14, 11, 10),
-        };
-        let long = hull.length();
-        let inside = long <= INDOORS;
-        let hangar = if inside { (long as i32 + 12).max(24) } else { 15 };
-        let mut shops = vec![(0, Room::Market), (1, Room::Services), (2, Room::Shipyard), (3, Room::Outfitting), (4, Room::Lounge), (5, Room::Missions), (6, Room::Office), (7, Room::Armoury)];
-        for i in (1..shops.len()).rev() {
-            shops.swap(i, r.below(i + 1));
+    /// What people call a room here: a house has other words for some of them than a station.
+    pub fn title(&self, room: Room) -> &'static str {
+        if !matches!(self.site, Site::House { .. }) { return room.name() }
+        match room {
+            Room::Hall => "Corridor",
+            Room::Office => "Office",
+            Room::Mess => "Canteen",
+            Room::Hold => "Store",
+            Room::Homes | Room::Quarters => "Flat",
+            Room::Lounge => "Club room",
+            Room::Missions => "Agency",
+            Room::Outfitting => "Workshop",
+            Room::Air => "Air plant",
+            Room::Market => "Shop",
+            _ => room.name(),
         }
-        let sizes: Vec<i32> = shops.iter().map(|_| wide + r.below(4) as i32).collect();
-        let row = |k: usize| sizes.iter().enumerate().filter(|(i, _)| i % 2 == k).map(|(_, w)| w + 1).sum::<i32>();
-        let start = 1 + hangar + 1;
-        let length = row(0).max(row(1) + 9) + 7;
-        let (w, h) = (start + length + 2, 1 + rh + 1 + hall + 1 + rh + 1);
-        let mut b = Build::new(site, faction, seed, w as usize, h as usize);
-        if port == Port::Ground {
-            // Everybody meets in the towns of a world: people, half people and AI
-            b.mix = 0.5;
-        }
-        let top = 1 + rh + 1;
-
-        b.carve(Room::Hangar, 1, 1, hangar, h - 2, Tile::Hangar);
-        let lane = b.carve(Room::Hall, start, top, length, hall, Tile::Floor);
-        // Wide gate between them
-        for y in top + 1..top + hall - 1 {
-            b.set(start - 1, y, Tile::Floor);
-        }
-        b.keep.push(Rect::new(start as f32 - 4.0, top as f32 + 0.5, 7.0, hall as f32 - 1.0));
-        b.keep.push(Rect::new(start as f32, top as f32 + hall as f32 * 0.5 - 1.1, length as f32, 2.2));
-        b.glass(start + length, top, 1, hall);
-        b.glass(0, 3, 1, h - 6);
-
-        let mut x = [start, start];
-        for (i, ((page, room), size)) in shops.into_iter().zip(&sizes).enumerate() {
-            let below = i % 2 == 1;
-            let y = if below { top + hall + 1 } else { 1 };
-            let at = x[i % 2];
-            x[i % 2] += size + 1;
-            let zone = b.carve(room, at, y, *size, rh, if room == Room::Lounge { Tile::Lounge } else { Tile::Floor });
-            b.door(zone, at + size / 2, if below { top + hall } else { top - 1 });
-            let mut area = b.d.zones[zone].area;
-            // The door is in the middle of a cell, so the room is seen from there
-            area.x = at as f32 + (size / 2) as f32 + 0.5 - area.w * 0.5;
-            let n = Nook { area, flip: below };
-            let (kind, role, title, verb) = match room {
-                Room::Market => ("counter", Role::Trader, "Market", "Trade"),
-                Room::Services => ("counter", Role::Quartermaster, "Services", "Refuel and repair"),
-                Room::Shipyard => ("counter", Role::Broker, "Shipyard", "See ships"),
-                Room::Outfitting => ("counter", Role::Engineer, "Outfitting", "Refit"),
-                Room::Lounge => ("bar", Role::Settler, "Crew lounge", "Hire"),
-                Room::Missions => ("desk", Role::Broker, "Mission office", "See work"),
-                Room::Armoury => ("counter", Role::Security, "Armoury", "Weapons and vehicles"),
-                _ => ("desk", Role::Harbourmaster, "Harbourmaster", "News"),
-            };
-            let who = if room == Room::Office { boss.clone() } else { b.person(page as u64, role) };
-            b.keeper(n, kind, Use::Page(page), title, verb, who);
-            b.furnish(room, n);
-        }
-        // A place to sit and look at the stars at the end of the hall
-        let end = (start + length) as f32;
-        let mid = top as f32 + hall as f32 * 0.5;
-        for (kind, dx, dy, turn) in [("sofa", 1.6, 1.9, FRAC_PI_2), ("sofa", 1.6, -1.9, FRAC_PI_2), ("plant2", 1.5, hall as f32 * 0.5 - 1.2, 0.0), ("plant2", 1.5, 1.2 - hall as f32 * 0.5, 0.0)] {
-            b.put(kind, vec2(end - dx, mid + dy), turn);
-        }
-        if x[1] + 8 < start + length {
-            // What is left below the hall becomes a gallery with a wide window
-            let (at, size) = (x[1], start + length - x[1]);
-            b.carve(Room::Hall, at, top + hall + 1, size, rh.min(6), Tile::Lounge);
-            for cx in at + 1..at + size - 1 {
-                b.set(cx, top + hall, Tile::Floor);
-            }
-            b.glass(at, top + hall + 1 + rh.min(6), size, 1);
-            let y = (top + hall + 1 + rh.min(6)) as f32;
-            b.keep.push(Rect::new(at as f32, (top + hall) as f32 - 1.0, size as f32, 3.4));
-            for k in 0..size / 4 {
-                b.put(["sofa", "plant1", "table"][k as usize % 3], vec2(at as f32 + 2.2 + k as f32 * 3.9, y - 1.4), 0.0);
-            }
-        }
-        // Benches, plants and pillars along the walls between the doors
-        let doors: Vec<f32> = b.d.zones.iter().filter_map(|z| z.door).map(|p| p.x).collect();
-        let mut cx = start as f32 + 4.0;
-        let mut k = r.below(6);
-        while cx < end - 5.0 {
-            for (y, turn) in [(top as f32, 0.0), ((top + hall) as f32, PI)] {
-                let kind = ["plant2", "sofa", "terminal", "pillar", "plant1", "sofa", "board", "crate1"][k % 8];
-                k += 1;
-                let far = half(kind).y + 0.25;
-                b.put(kind, vec2(cx, if turn == 0.0 { y + far } else { y - far }), turn);
-            }
-            cx += 3.4;
-        }
-        let _ = (doors, lane);
-
-        // The hangar
-        let (hw, hh) = (hangar as f32, (h - 2) as f32);
-        let hatch = if inside {
-            let spot = vec2(1.0 + hw * 0.5, 1.0 + hh * 0.5);
-            let wide = crate::atlas::CELLS.iter().find(|c| c.0 == format!("{}_{}", hull.key(), faction.key())).map_or(0.6, |c| c.3 as f32 / c.4 as f32);
-            b.d.ship = Some((spot, long));
-            // The hull is thinner at the nose, so three boxes fit it better than one
-            let body = long * wide * 0.5;
-            for (dx, k) in [(-0.32, 0.45), (-0.05, 0.8), (0.24, 0.92)] {
-                b.d.props.push(Prop { kind: "", pos: spot + vec2(dx * long, 0.0), turn: 0.0, half: vec2(long * 0.15, (body * k).min(hh * 0.5 - 2.4)) });
-            }
-            spot + vec2(long * 0.12, (body * 0.92).min(hh * 0.5 - 2.4) + 1.3)
-        } else {
-            // A lock in the outer wall; the ship floats beyond the glass
-            for y in 0..3 {
-                b.set(0, h / 2 - 1 + y, Tile::Hangar);
-            }
-            for dy in [-3.6, 3.6] {
-                b.put("clamp", vec2(3.4, h as f32 * 0.5 + dy), FRAC_PI_2);
-            }
-            vec2(1.6, h as f32 * 0.5)
-        };
-        b.keep.push(around(hatch, vec2(2.0, 1.6)));
-        if inside {
-            // A free way along the hull, and past the tail to the gate
-            b.keep.push(Rect::new(hatch.x, hatch.y - 0.8, 1.0 + hw - hatch.x, 1.6));
-            b.keep.push(Rect::new(hw - 1.4, h as f32 * 0.5 - 1.0, 1.6, hatch.y - h as f32 * 0.5 + 1.8));
-        }
-        b.d.desks.push(Desk { what: Use::Launch, pos: hatch, spot: hatch, title: "Your ship", verb: "Launch", person: None });
-        for (kind, x, y, turn) in [("container", 0.72, 0.06, 0.0), ("container", 0.42, 0.06, 0.0), ("crate2", 0.95, 0.08, 0.0), ("loader", 0.86, 0.24, 0.0), ("container", 0.70, 0.95, 0.0), ("barrels", 0.95, 0.94, 0.0), ("pump", 0.45, 0.93, 0.0), ("engine", 0.24, 0.92, 0.0), ("bench", 0.20, 0.06, 0.0), ("crate1", 0.93, 0.80, 0.0), ("rack", 0.96, 0.18, -FRAC_PI_2), ("terminal", 0.60, 0.90, PI)] {
-            let h = swap(half(kind), turn) + 0.3;
-            b.put(kind, vec2((1.0 + hw * x).clamp(1.0 + h.x, 1.0 + hw - h.x), (1.0 + hh * y).clamp(1.0 + h.y, 1.0 + hh - h.y)), turn);
-        }
-        if port == Port::Ground {
-            // A gate in the outer wall of the hangar, beside the landing field
-            let p = vec2(1.0 + hw * 0.5, 2.0);
-            for x in -2..=2 {
-                b.set((1.0 + hw * 0.5) as i32 + x, 0, Tile::Hangar);
-            }
-            b.keep.push(around(p, vec2(2.6, 1.8)));
-            b.d.desks.push(Desk { what: Use::Outside, pos: vec2(p.x, 0.8), spot: p, title: "Vehicle gate", verb: "Go outside", person: None });
-        }
-        if port.travels() {
-            let p = vec2(end - 3.6, mid);
-            b.d.desks.push(Desk { what: Use::Ride, pos: p, spot: p, title: "Passage", verb: "Ride along", person: None });
-        }
-        b.d.pos = if inside { hatch } else { hatch + vec2(1.2, 0.0) };
-        b.d.face = 0.0;
-        let mechanic = b.person(31, Role::Engineer);
-        let by = hatch + vec2(3.2, 0.6);
-        if b.d.free(by) {
-            b.staff(&mechanic, by, PI);
-        }
-        b.crowd(people);
-        // Guards beside the gate to the concourse
-        for (dy, arm) in [(-1.0, Arm::Rifle), (1.0, if port == Port::Ground { Arm::Saber } else { Arm::Rifle })] {
-            let p = vec2(start as f32 + 1.0, mid + dy * (hall as f32 * 0.5 - 0.9));
-            if b.d.free(p) {
-                let guard = b.person(40 + dy as u64 % 7, Role::Security);
-                b.staff(&guard, p, PI);
-                if let Some(f) = b.d.folk.last_mut() {
-                    f.armed = Some(arm);
-                }
-            }
-        }
-        b.d
     }
-
-    /// Inside the ship of the player, cut open from above: engines left, bow right, rooms on both sides of a corridor.
-    pub fn own(hull: Hull, faction: Faction, crew: &Crew) -> Deck {
-        let seed = derive(0x0517, hull as u64 * 3 + faction as u64);
-        let (rooms, wide, rh, hall, stern, bow) = layout(hull, faction);
-        let small = wide < 8;
-        let half_ = rooms.len() as i32 / 2;
-        let start = 1 + stern + 1;
-        let length = half_ * (wide + 1) - 1;
-        let (w, h) = (start + length + 1 + bow + 1, 1 + rh + 1 + hall + 1 + rh + 1);
-        let top = 1 + rh + 1;
-        let mid = top as f32 + hall as f32 * 0.5;
-        let mut b = Build::new(Site::Own(hull, faction), faction, seed, w as usize, h as usize);
-        // The bow and the stern are narrower than the middle
-        let slim = (((h - 2) * 3 / 4).max(hall + 2)).min(h - 2);
-        let slim = if (h - slim) % 2 == 0 { slim } else { slim - 1 };
-        let off = (h - slim) / 2;
-        b.carve(Room::Engines, 1, off, stern, slim, Tile::Hangar);
-        b.carve(Room::Hall, start, top, length, hall, Tile::Floor);
-        let bx = start + length + 1;
-        b.carve(if hull < Hull::Freighter { Room::Cockpit } else { Room::Bridge }, bx, off, bow, slim, Tile::Floor);
-        for y in top..top + hall {
-            if y > top && y < top + hall - 1 || hall <= 4 {
-                b.set(start - 1, y, Tile::Floor);
-                b.set(bx - 1, y, Tile::Floor);
-            }
-        }
-        b.glass(bx + bow, off + 1, 1, slim - 2);
-        let lane = if small { 0.8 } else { 1.1 };
-        b.keep.push(Rect::new(start as f32 - 2.0, mid - lane, length as f32 + if small { 3.2 } else { 7.0 }, lane * 2.0));
-        for (i, room) in rooms.iter().enumerate() {
-            let below = i % 2 == 1;
-            let at = start + (i as i32 / 2) * (wide + 1);
-            let zone = b.carve(*room, at, if below { top + hall + 1 } else { 1 }, wide, rh, if matches!(room, Room::Quarters | Room::Mess) { Tile::Lounge } else if matches!(room, Room::Hold | Room::Airlock | Room::Weapons) { Tile::Hangar } else { Tile::Floor });
-            let y = if below { top + hall } else { top - 1 };
-            if small {
-                b.hatch(zone, at + wide / 2, y);
-            } else {
-                b.door(zone, at + wide / 2, y);
-            }
-            let mut area = b.d.zones[zone].area;
-            area.x = at as f32 + (wide / 2) as f32 + 0.5 - area.w * 0.5;
-            let n = Nook { area, flip: below };
-            if !small {
-                let way = n.at(0.0, area.h * 0.5);
-                b.keep.push(around(vec2(way.x, n.at(0.0, area.h * 0.72).y), vec2(1.2, area.h * 0.28)));
-            }
-            if *room == Room::Mess && !small {
-                b.put("bar", n.at(0.0, 1.75), n.turn(0.0));
-                let spot = n.at(0.0, 4.2);
-                b.d.desks.push(Desk { what: Use::Ship(2), pos: spot, spot, title: "Mess", verb: "Crew list", person: None });
-            }
-            if small { b.pack(*room, n) } else { b.furnish(*room, n) }
-        }
-        // The bow: controls under the windows, and on a bridge a chart table and the radio
-        let front = (bx + bow) as f32;
-        let (helm, back) = if small { (vec2(front - 0.9, mid), 1.0) } else { (vec2(front - 3.6, mid), half("helm").y + 0.9) };
-        b.put(if small { "terminal" } else { "helm" }, helm, FRAC_PI_2);
-        let spot = helm - vec2(back, 0.0);
-        b.d.desks.push(Desk { what: Use::Helm, pos: helm, spot, title: "Helm", verb: "Take the helm", person: None });
-        if small {
-            for dy in [-1.0, 1.0] {
-                b.put("terminal", vec2(front - 1.0, mid + dy * (slim as f32 * 0.5 - 0.8)), if dy < 0.0 { 0.0 } else { PI });
-            }
-        } else {
-            let chart = vec2(bx as f32 + 3.0, mid + slim as f32 * 0.28);
-            if b.put("holotable", chart, 0.0) {
-                let spot = chart - vec2(0.0, half("holotable").y + 0.8);
-                b.d.desks.push(Desk { what: Use::Chart, pos: chart, spot, title: "Chart table", verb: "Maps", person: None });
-            }
-            let log = vec2(bx as f32 + 3.0, mid - slim as f32 * 0.28);
-            if b.put("board", log, 0.0) {
-                let spot = log + vec2(0.0, half("board").y + 0.8);
-                b.d.desks.push(Desk { what: Use::Ship(4), pos: log, spot, title: "Radio desk", verb: "Radio log", person: None });
-            }
-            for dy in [-1.0, 1.0] {
-                b.put("terminal", vec2(front - 1.4, mid + dy * (slim as f32 * 0.5 - 1.4)), 0.0);
-            }
-        }
-        // Reactor and engines
-        let core = vec2(if small { 1.0 + stern as f32 * 0.42 } else { 1.0 + stern as f32 * 0.5 }, mid);
-        let kind = if stern >= 11 { "reactor" } else { "core" };
-        if b.put(kind, core, 0.0) {
-            let spot = core + vec2(half(kind).x + if small { 0.7 } else { 1.0 }, 0.0);
-            b.d.desks.push(Desk { what: Use::Ship(0), pos: core, spot, title: "Engineering", verb: "Ship systems", person: None });
-        }
-        if !small {
-            for (kind, x, y, turn) in [("engine", 0.24, 0.10, 0.0), ("engine", 0.24, 0.90, 0.0), ("server", 0.80, 0.08, 0.0), ("server", 0.80, 0.92, PI), ("pump", 0.55, 0.07, 0.0), ("barrels", 0.55, 0.93, 0.0)] {
-                let s = swap(half(kind), turn) + 0.25;
-                b.put(kind, vec2((1.0 + stern as f32 * x).clamp(1.0 + s.x, 1.0 + stern as f32 - s.x), (off as f32 + slim as f32 * y).clamp(off as f32 + s.y, (off + slim) as f32 - s.y)), turn);
-            }
-            for i in 0..length / 6 {
-                let x = start as f32 + 3.0 + i as f32 * 6.0;
-                let far = half("terminal").y + 0.2;
-                b.put("terminal", vec2(x, if i % 2 == 0 { top as f32 + far } else { (top + hall) as f32 - far }), if i % 2 == 0 { 0.0 } else { PI });
-            }
-        }
-
-        // Officers at their posts, and hands for everything else
-        for (n, p) in crew.officers.iter().enumerate() {
-            let want = match p.role { Role::Engineer => Room::Engines, Role::Medic => Room::Sickbay, Role::Science => Room::Lab, Role::Quartermaster => Room::Hold, Role::Security | Role::Gunner => Room::Weapons, _ => Room::Bridge };
-            let zone = b.d.zones.iter().position(|z| z.room == want).unwrap_or(2);
-            let Some(pos) = b.d.spot(zone) else { continue };
-            let face = b.d.rng.angle();
-            b.staff(p, pos, face);
-            let last = b.d.folk.len() - 1;
-            (b.d.folk[last].crew, b.d.folk[last].home, b.d.folk[last].name) = (Some(n), zone, p.name.clone());
-        }
-        for n in 0..hands(hull) {
-            let zone = b.d.rng.below(b.d.zones.len());
-            let Some(pos) = b.d.spot(zone) else { continue };
-            // Small ships carry a machine that keeps them running
-            let robot = hull <= Hull::Sloop;
-            let f = if robot { Faction::Synthetic } else { faction };
-            let look = 1 + b.d.rng.below(3) as u8;
-            let face = b.d.rng.angle();
-            b.d.folk.push(Folk { face, crew: Some(HAND + n), home: zone, name: if robot { "Service robot".into() } else { format!("Deckhand {}", n + 1) }, ..Folk::new(f, look, pos, zone) });
-        }
-        b.d.pos = spot;
-        b.d.face = 0.0;
-        b.d
+    /// Whether there is floor.
+    pub fn open(&self, p: Vec2) -> bool {
+        self.grid.get(&cell(p)).is_some_and(|n| n.slabs.iter().any(|i| { let s = &self.slabs[*i as usize]; s.bounds.contains(p) && s.shape.contains(p) }))
     }
-    /// A place in a room where somebody can stand and be reached.
-    pub(crate) fn spot(&mut self, zone: usize) -> Option<Vec2> {
-        let area = self.zones[zone].area;
-        for _ in 0..60 {
-            let pos = vec2(self.rng.range(area.x + 0.6, area.x + area.w - 0.6), self.rng.range(area.y + 0.6, area.y + area.h - 0.6));
-            if self.free(pos) && self.folk.iter().all(|f| f.pos.distance(pos) > 0.9) && self.desks.iter().all(|d| d.spot.distance(pos) > 0.9) {
-                return Some(pos);
-            }
-        }
-        None
+    pub(crate) fn slab(&self, p: Vec2) -> impl Iterator<Item = &Slab> {
+        self.grid.get(&cell(p)).into_iter().flat_map(|n| n.slabs.iter()).map(|i| &self.slabs[*i as usize]).filter(move |s| s.bounds.contains(p) && s.shape.contains(p))
     }
-
-    pub fn tile(&self, x: i32, y: i32) -> Tile {
-        if x < 0 || y < 0 || x as usize >= self.w || y as usize >= self.h { Tile::Void } else { self.cells[y as usize * self.w + x as usize] }
+    /// The floor that one sees at a place: that of a street before that of a threshold.
+    pub fn slab_at(&self, p: Vec2) -> Option<usize> {
+        let list = &self.grid.get(&cell(p))?.slabs;
+        list.iter().map(|i| *i as usize).filter(|i| self.slabs[*i].bounds.contains(p) && self.slabs[*i].shape.contains(p)).max_by_key(|i| (self.zones[self.slabs[*i].zone].room.open(), *i))
     }
+    /// Floors and walls that may be visible between two corners.
+    pub fn in_view(&self, low: Vec2, high: Vec2) -> Vec<usize> {
+        let view = Rect::new(low.x - 3.0, low.y - 3.0, high.x - low.x + 6.0, high.y - low.y + 6.0);
+        (0..self.slabs.len()).filter(|i| self.slabs[*i].bounds.overlaps(&view)).collect()
+    }
+    pub fn edges_in(&self, low: Vec2, high: Vec2) -> Vec<u32> {
+        self.near((low + high) * 0.5, (high - low).max_element() * 0.5 + 2.0, |n| &n.edges).collect()
+    }
+    pub fn swift(&self, p: Vec2) -> bool {
+        self.slab(p).any(|s| s.swift)
+    }
+    /// The room at a place; a doorway belongs to its room.
     pub fn zone(&self, p: Vec2) -> Option<usize> {
-        self.zones.iter().position(|z| z.area.contains(p))
+        let mut found = None;
+        for s in self.slab(p) {
+            if !self.zones[s.zone].room.open() {
+                return Some(s.zone);
+            }
+            found = Some(s.zone);
+        }
+        found
+    }
+    /// The box around one district, without the tram lines, or around the rooms near a place on a long ship.
+    pub fn part(&self, part: u8, by: Vec2) -> Rect {
+        let list = self.slabs.iter().filter(|s| self.zones[s.zone].part == part && self.zones[s.zone].room != Room::Line && !s.swift);
+        let near = list.filter(|s| matches!(self.site, Site::Station { .. }) || s.bounds.center().distance(by) < 75.0);
+        near.map(|s| s.bounds).reduce(|a, b| a.combine_with(b)).unwrap_or(self.bounds)
     }
     /// Whether a person can stand here.
     pub fn free(&self, p: Vec2) -> bool {
-        let floor = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().all(|(x, y)| self.tile((p.x + x * BODY).floor() as i32, (p.y + y * BODY).floor() as i32).open());
-        floor && !self.props.iter().any(|o| (p - o.pos).abs().cmplt(o.half + BODY * 0.8).all())
+        const D: f32 = BODY * 0.72;
+        [(BODY, 0.0), (-BODY, 0.0), (0.0, BODY), (0.0, -BODY), (D, D), (-D, D), (D, -D), (-D, -D)].iter().all(|(x, y)| self.open(p + vec2(*x, *y)))
+            && !self.near(p, 2.0, |n| &n.props).any(|i| self.props[i as usize].block().holds(p, BODY * 0.8))
+            && !self.ship.is_some_and(|s| s.holds(p, BODY))
+    }
+    /// Whatever lies in the squares around a place.
+    pub(crate) fn near<'a>(&'a self, p: Vec2, far: f32, what: impl Fn(&'a Near) -> &'a Vec<u32> + 'a) -> impl Iterator<Item = u32> + 'a {
+        let ((x0, y0), (x1, y1)) = (cell(p - far), cell(p + far));
+        (y0..=y1).flat_map(move |y| (x0..=x1).map(move |x| (x, y))).filter_map(|c| self.grid.get(&c)).flat_map(move |n| what(n).iter().copied())
+    }
+    /// Whether one can walk from one place straight to another.
+    pub fn walkable(&self, a: Vec2, b: Vec2) -> bool {
+        let n = (a.distance(b) / 0.3).ceil().max(1.0) as i32;
+        (0..=n).all(|i| self.free(a.lerp(b, i as f32 / n as f32)))
     }
     /// The desk within reach, with people before consoles.
     pub fn at_hand(&self) -> Option<usize> {
         let near = |d: &Desk| d.spot.distance(self.pos).min(d.pos.distance(self.pos));
         (0..self.desks.len()).filter(|i| near(&self.desks[*i]) < REACH).min_by(|a, b| near(&self.desks[*a]).total_cmp(&near(&self.desks[*b])))
     }
-    /// A free place in the open part of a room.
-    fn somewhere(&mut self, room: usize) -> Option<Vec2> {
-        let z = &self.zones[room];
-        let (a, door) = (z.area, z.door);
-        for _ in 0..12 {
-            let p = match door {
-                // Between the door and the desk the floor is always clear
-                Some(d) => {
-                    let into = (a.y + a.h * 0.5 - d.y).signum();
-                    vec2(d.x + self.rng.range(-0.9, 0.9), d.y + into * self.rng.range(1.2, a.h * 0.42))
-                }
-                None if z.room == Room::Hall => vec2(self.rng.range(a.x + 1.5, a.x + a.w - 1.5), a.y + a.h * 0.5 + self.rng.range(-0.8, 0.8)),
-                None => vec2(self.rng.range(a.x + 1.0, a.x + a.w - 1.0), a.y + a.h * 0.5 + self.rng.range(-1.0, 1.0)),
-            };
-            if self.free(p) {
+    /// A place in a room where somebody can stand. Of a long street only the part near `by` counts.
+    pub(crate) fn somewhere(&mut self, zone: usize, by: Vec2) -> Option<Vec2> {
+        let list: Vec<usize> = (0..self.slabs.len()).filter(|i| self.slabs[*i].zone == zone && self.slabs[*i].shape.size().min_element() > 1.0).collect();
+        if list.is_empty() {
+            return None;
+        }
+        for _ in 0..24 {
+            let s = &self.slabs[self.rng.pick(&list)].shape;
+            let (low, high) = if s.size().max_element() > 60.0 { s.window(by, 30.0) } else { (Vec2::ZERO, Vec2::ONE) };
+            let p = s.point(self.rng.range(low.x, high.x), self.rng.range(low.y.max(0.08), high.y.min(0.92)));
+            if self.free(p) && self.folk.iter().all(|f| f.pos.distance(p) > 0.9) && self.desks.iter().all(|d| d.spot.distance(p) > 1.0) {
                 return Some(p);
             }
         }
         None
     }
+    pub(crate) fn spot(&mut self, zone: usize) -> Option<Vec2> {
+        let hub = self.zones.get(zone)?.hub;
+        self.somewhere(zone, hub)
+    }
 
     /// `push` is the direction of the stick, with a length up to 1.
     pub fn step(&mut self, push: Vec2, dt: f32) {
         self.time += dt;
-        // On the way to a place that was tapped, until the stick is touched
-        let mut push = push;
+        let before = self.pos;
         if push.length() > 0.1 {
+            // The stick takes over from a path
             self.path.clear();
-        } else if let Some(next) = self.path.first().copied() {
-            let d = next - self.pos;
-            if d.length() < 0.35 {
-                self.path.remove(0);
-            }
-            push = d.normalize_or_zero() * (d.length() * 2.0).clamp(0.35, 1.0);
+            // Whoever keeps going on a tram line rides faster and faster
+            let fast = self.swift(self.pos) && self.vel.length() > WALK * 0.7;
+            self.pace = if fast { (self.pace.max(WALK) + self.pace.max(WALK) * 0.9 * dt * push.length()).min(70.0) } else { (self.pace - self.pace * 5.0 * dt).max(WALK) };
+        } else if self.path.is_empty() {
+            self.pace = (self.pace - self.pace * 5.0 * dt).max(WALK);
         }
-        self.vel += (push.clamp_length_max(1.0) * WALK - self.vel) * (1.0 - (-dt * 12.0).exp());
+        if self.path.is_empty() {
+            self.vel += (push.clamp_length_max(1.0) * self.pace - self.vel) * (1.0 - (-dt * 12.0).exp());
+            // In small steps, and along each axis alone, so that one slides along a wall
+            let n = (self.vel.length() * dt / 0.25).ceil().max(1.0);
+            let go = self.vel * dt / n;
+            for _ in 0..n as i32 {
+                let next = [go, vec2(go.x, 0.0), vec2(0.0, go.y), go.rotate(Vec2::from_angle(0.9)) * 0.6, go.rotate(Vec2::from_angle(-0.9)) * 0.6].into_iter().map(|d| self.pos + d).find(|p| p.distance_squared(self.pos) > 1e-9 && self.free(*p));
+                match next {
+                    Some(p) => self.pos = p,
+                    None => { self.pace = WALK; break }
+                }
+            }
+        } else {
+            let (mut pos, mut path, mut pace) = (self.pos, std::mem::take(&mut self.path), self.pace);
+            let go = glide(self, &mut pos, &mut path, &mut pace, WALK, dt);
+            (self.pos, self.path, self.pace) = (pos, path, pace);
+            self.vel = if self.path.is_empty() { Vec2::ZERO } else { go / dt.max(1e-4) };
+        }
         if self.vel.length() > 0.2 {
             let turn = crate::ship::wrap(self.vel.to_angle() - self.face);
             self.face += turn * (1.0 - (-dt * 14.0).exp());
         }
-        let go = self.vel * dt;
-        let before = self.pos;
-        // Along each axis alone, so that one slides along a wall
-        for d in [vec2(go.x, 0.0), vec2(0.0, go.y)] {
-            if self.free(self.pos + d) {
-                self.pos += d;
-            }
-        }
-        self.steps += self.pos.distance(before);
-
-        let hall = self.zones.iter().position(|z| z.room == Room::Hall).unwrap_or(0);
+        self.steps += self.pos.distance(before).min(WALK * 1.2 * dt);
         for i in 0..self.folk.len() {
-            let f = &self.folk[i];
-            let near = f.pos.distance(self.pos);
-            if f.post && f.path.is_empty() && f.job.is_none() {
-                // Whoever works here looks up when somebody comes
-                if near < 3.6 {
-                    let turn = crate::ship::wrap((self.pos - f.pos).to_angle() - f.face);
-                    self.folk[i].face += turn * (1.0 - (-dt * 5.0).exp());
-                }
-                continue;
-            }
-            let Some(next) = f.path.first().copied() else {
-                self.folk[i].wait -= dt;
-                self.folk[i].moving = false;
-                if self.folk[i].crew.is_some() {
-                    // The crew has duties, see `voyage.rs`
+            self.move_folk(i, dt);
+        }
+        self.keep_apart(dt);
+        crate::social::step(self, dt);
+    }
+
+    /// Some of the people here are old acquaintances of the pilot.
+    pub(crate) fn invite(&mut self, who: &[(u64, Faction, Role)]) {
+        let mut free: Vec<usize> = (0..self.folk.len()).filter(|i| { let f = &self.folk[*i]; !f.post && f.crew.is_none() }).collect();
+        free.sort_by(|a, b| self.folk[*a].pos.distance(self.pos).total_cmp(&self.folk[*b].pos.distance(self.pos)));
+        for (i, (seed, faction, role)) in free.into_iter().zip(who.iter().take(4)) {
+            let f = &mut self.folk[i];
+            (f.seed, f.faction, f.role) = (*seed, *faction, *role);
+        }
+    }
+
+    /// Nobody walks through anybody. Whoever meets somebody steps aside, to the right if they come head-on; those who sit,
+    /// lie or work behind a counter stay where they are.
+    fn keep_apart(&mut self, dt: f32) {
+        let fixed = |f: &Folk| f.post || f.seat.is_some_and(|_| f.path.is_empty()) || f.pose == Pose::Lie;
+        let rides = |f: &Folk| f.pace > 6.5;
+        // Only those in view matter
+        let list: Vec<usize> = (0..self.folk.len()).filter(|i| { let f = &self.folk[*i]; f.pos.distance_squared(self.pos) < 1600.0 && !rides(f) }).collect();
+        let give = |gap: Vec2, way: Vec2| { let out = gap.normalize_or(Vec2::X); if way.dot(out) < -0.5 { (out - way.perp() * 0.9).normalize_or(out) } else { out } };
+        let most = 2.6 * dt;
+        for (n, &a) in list.iter().enumerate() {
+            for &b in &list[n + 1..] {
+                let gap = self.folk[a].pos - self.folk[b].pos;
+                let deep = APART - gap.length();
+                if deep <= 0.0 || fixed(&self.folk[a]) && fixed(&self.folk[b]) {
                     continue;
                 }
-                if self.folk[i].wait <= 0.0 {
-                    let to = self.rng.below(self.zones.len());
-                    self.folk[i].wait = self.rng.range(2.5, 12.0);
-                    if let Some(end) = self.somewhere(to) {
-                        self.folk[i].path = self.way(self.folk[i].pos, self.folk[i].room, end, to, hall);
-                        self.folk[i].room = to;
-                    }
+                for (i, sign) in [(a, 1.0), (b, -1.0)] {
+                    let f = &self.folk[i];
+                    if fixed(f) { continue }
+                    let way = f.path.first().map_or(Vec2::ZERO, |p| (*p - f.pos).normalize_or_zero());
+                    let next = f.pos + give(gap * sign, way) * deep.min(most);
+                    if self.free(next) { self.folk[i].pos = next }
                 }
-                continue;
-            };
-            let d = next - f.pos;
-            let ahead = d.normalize_or_zero();
-            // They stop rather than walk into the player
-            let blocked = near < 1.1 && ahead.dot(self.pos - f.pos) > 0.0;
-            let f = &mut self.folk[i];
-            f.moving = !blocked;
-            if blocked {
+            }
+        }
+        if self.vel.length() > 8.0 {
+            return;
+        }
+        for &i in &list {
+            let gap = self.folk[i].pos - self.pos;
+            let deep = APART - gap.length();
+            if deep <= 0.0 {
                 continue;
             }
-            let pace = if f.job.is_some() { 3.1 } else { 1.25 + (i % 5) as f32 * 0.14 };
-            f.face += crate::ship::wrap(d.to_angle() - f.face) * (1.0 - (-dt * 9.0).exp());
-            if d.length() <= pace * dt {
-                f.pos = next;
-                f.path.remove(0);
-            } else {
-                f.pos += ahead * pace * dt;
-            }
-            f.steps += pace * dt;
+            // Nobody likes to be pushed around
+            if self.vel.length() > 0.4 && !self.folk[i].post { self.folk[i].vexed += dt * 1.8 }
+            let f = &self.folk[i];
+            // People make room if they can, and otherwise the pilot has to
+            let next = f.pos + give(gap, -self.vel.normalize_or_zero()) * deep.min(most * 0.6);
+            if !fixed(f) && self.free(next) { self.folk[i].pos = next }
+            let gap = self.pos - self.folk[i].pos;
+            let deep = APART - gap.length();
+            let next = self.pos + gap.normalize_or(Vec2::X) * deep;
+            if deep > 0.0 && self.path.is_empty() && self.free(next) { self.pos = next }
         }
     }
-    /// From one room to another: out of the door, along the hall, and in at the other door.
+
+    fn move_folk(&mut self, i: usize, dt: f32) {
+        let f = &mut self.folk[i];
+        f.hold = (f.hold - dt).max(0.0);
+        f.greeted += dt;
+        let near = f.pos.distance(self.pos);
+        if f.path.is_empty() {
+            f.moving = false;
+            f.pace = 0.0;
+            if let Some(s) = f.seat.map(|s| self.seats[s]) {
+                // Down onto the seat
+                f.pos = f.pos.lerp(s.pos, 1.0 - (-dt * 6.0).exp());
+                f.face += crate::ship::wrap(s.face - f.face) * (1.0 - (-dt * 8.0).exp());
+                f.pose = if s.pos.distance(f.pos) < 0.3 { s.pose } else { Pose::Stand };
+            } else if f.post && f.job.is_none() && f.hold <= 0.0 && near < 3.6 {
+                // Whoever works here looks up when somebody comes
+                let turn = crate::ship::wrap((self.pos - f.pos).to_angle() - f.face);
+                f.face += turn * (1.0 - (-dt * 5.0).exp());
+            }
+            return;
+        }
+        let ahead = (f.path[0] - f.pos).normalize_or_zero();
+        // They stop rather than walk into the player
+        let blocked = near < 1.1 && ahead.dot(self.pos - f.pos) > 0.0 && self.vel.length() < 8.0;
+        f.pose = Pose::Stand;
+        let walk = if f.job.is_some() { 3.1 } else if f.crew.is_some() { 1.25 + (i % 5) as f32 * 0.14 } else { 1.42 * f.mind().pace * if f.fret > 1 { 1.35 } else { 1.0 } };
+        if blocked {
+            f.vexed += dt * 1.35;
+            // They stop rather than walk into the pilot, and go around whoever does not move
+            let (pos, away) = (f.pos, (f.pos - self.pos).normalize_or(Vec2::X));
+            let side = if ahead.dot(away.perp()) >= 0.0 { away.perp() } else { -away.perp() };
+            let go = (side + away * 0.25).normalize_or_zero() * walk * dt;
+            let way = (self.vel.length() < 0.5 && self.free(pos + go)).then_some(go);
+            let f = &mut self.folk[i];
+            (f.moving, f.aside) = (way.is_some(), true);
+            if let Some(go) = way {
+                f.pos += go;
+                f.steps += go.length();
+                f.face += crate::ship::wrap(go.to_angle() - f.face) * (1.0 - (-dt * 9.0).exp());
+            }
+            return;
+        }
+        f.moving = true;
+        if std::mem::take(&mut f.aside) {
+            // Past the pilot: a new way from here
+            if let Some(to) = f.path.last().copied() {
+                let way = self.route(self.folk[i].pos, to);
+                if !way.is_empty() { self.folk[i].path = way }
+            }
+        }
+        let f = &mut self.folk[i];
+        let (mut pos, mut path, mut pace) = (f.pos, std::mem::take(&mut f.path), f.pace);
+        let start = pos;
+        let go = glide(self, &mut pos, &mut path, &mut pace, walk, dt);
+        if pace <= 6.5 && !self.free(pos) && self.free(start) && path.last().is_some() {
+            // Pushed off the path by somebody: a new way from here, not through the table
+            let to = path.last().copied().unwrap_or(pos);
+            (pos, path) = (start, self.route(start, to));
+        }
+        let f = &mut self.folk[i];
+        (f.pos, f.path, f.pace) = (pos, path, pace);
+        if go.length() > 1e-5 {
+            f.face += crate::ship::wrap(go.to_angle() - f.face) * (1.0 - (-dt * 9.0).exp());
+        }
+        f.steps += go.length().min(walk * 1.2 * dt);
+    }
+
+    /// Sends somebody to a room, or to a seat.
+    pub(crate) fn send(&mut self, i: usize, to: Vec2, zone: usize) {
+        let from = self.rise(i);
+        self.folk[i].path = self.route(from, to);
+        self.folk[i].room = zone;
+    }
+    pub(crate) fn sit(&mut self, i: usize, seat: usize) {
+        let s = self.seats[seat];
+        self.send(i, s.way, s.zone);
+        // Without a way there they stay where they are
+        if !self.folk[i].path.is_empty() {
+            self.folk[i].seat = Some(seat);
+        }
+    }
+    /// Up from a seat; returns where the way begins.
+    pub(crate) fn rise(&mut self, i: usize) -> Vec2 {
+        let f = &mut self.folk[i];
+        f.pose = Pose::Stand;
+        match f.seat.take().map(|s| self.seats[s]) {
+            Some(s) if s.pos.distance(f.pos) < 0.6 => { f.pos = s.way; s.way }
+            _ => f.pos,
+        }
+    }
+    pub(crate) fn seat_free(&self, seat: usize) -> bool {
+        !self.folk.iter().any(|f| f.seat == Some(seat)) && self.seats[seat].pos.distance(self.pos) > 0.8
+    }
+
     /// Sends the pilot to a room on foot.
     pub fn walk_to(&mut self, zone: usize) {
-        let Some(from) = self.zone(self.pos) else { return };
-        let desk = self.desks.iter().find(|d| self.zones[zone].area.contains(d.spot) && d.person.is_some()).or_else(|| self.desks.iter().find(|d| self.zones[zone].area.contains(d.spot))).map(|d| d.spot);
-        if let Some(to) = desk.or_else(|| self.somewhere(zone)) {
-            self.path = self.route(self.pos, from, to, zone);
-        }
-    }
-    pub(crate) fn route(&self, from: Vec2, a: usize, to: Vec2, b: usize) -> Vec<Vec2> {
-        self.way(from, a, to, b, self.zones.iter().position(|z| z.room == Room::Hall).unwrap_or(0))
-    }
-    fn way(&self, from: Vec2, a: usize, to: Vec2, b: usize, hall: usize) -> Vec<Vec2> {
-        let area = self.zones[hall].area;
-        let mid = area.y + area.h * 0.5;
-        // Everybody keeps to one side, and nobody walks in a row
-        let side = (area.h * 0.5 - 0.5).min(0.55);
-        let lane = mid + if to.x > from.x { side } else { -side };
-        let mut v = vec![];
-        if a == b {
-            return vec![to];
-        }
-        let mut gate = |z: usize, out: bool| {
-            let zone = &self.zones[z];
-            match zone.door {
-                Some(d) => {
-                    let into = (zone.area.y + zone.area.h * 0.5 - d.y).signum();
-                    let (inner, outer) = (vec2(d.x, d.y + into * 1.2), vec2(d.x, lane));
-                    if out { v.extend([inner, outer]) } else { v.extend([outer, inner]) }
-                }
-                None if z == hall => {}
-                None => {
-                    // A gate in the short wall of the hall, or an open side
-                    let x = (zone.area.x + zone.area.w * 0.5).clamp(area.x + 0.5, area.x + area.w - 0.5);
-                    v.push(vec2(x, lane));
+        let here = |d: &&Desk| self.zone(d.spot) == Some(zone);
+        let desk = self.desks.iter().filter(|d| d.person.is_some()).find(here).or_else(|| self.desks.iter().find(here)).map(|d| d.spot);
+        if let Some(to) = desk.or_else(|| self.zones.get(zone).map(|z| z.hub)) {
+            self.path = self.route(self.pos, to);
+            // Squeezed between things: first out to the nearest point of the net
+            if self.path.is_empty() {
+                if let Some(p) = self.nodes.iter().map(|n| n.pos).min_by(|a, b| a.distance(self.pos).total_cmp(&b.distance(self.pos))) {
+                    self.path = self.route(p, to);
+                    self.path.insert(0, p);
                 }
             }
-        };
-        gate(a, true);
-        gate(b, false);
-        v.push(to);
-        v
+        }
+    }
+
+    /// Points of the net that can be seen from a place, the nearest first.
+    fn ways(&self, p: Vec2) -> Vec<(usize, f32)> {
+        let mut all: Vec<(usize, f32)> = self.nodes.iter().enumerate().map(|(i, n)| (i, n.pos.distance(p))).filter(|n| n.1 < 200.0).collect();
+        // The nearest places first. In a corner next to a crowded room they may all be behind the wall, so then farther ones
+        let mut done = 0;
+        while done < all.len() {
+            let most = (all.len() - done).min(if done == 0 { 24 } else { 96 });
+            let rest = &mut all[done..];
+            rest.select_nth_unstable_by(most - 1, |a, b| a.1.total_cmp(&b.1));
+            rest[..most].sort_by(|a, b| a.1.total_cmp(&b.1));
+            let v: Vec<(usize, f32)> = rest[..most].iter().copied().filter(|(i, far)| *far < 0.1 || self.walkable(p, self.nodes[*i].pos)).take(4).collect();
+            if !v.is_empty() {
+                return v;
+            }
+            done += most;
+        }
+        vec![]
+    }
+    pub(crate) fn reachable(&self, p: Vec2) -> bool {
+        !self.ways(p).is_empty()
+    }
+    /// The way on foot from one place to another, without the place where it begins. Empty if there is none.
+    pub(crate) fn route(&self, from: Vec2, to: Vec2) -> Vec<Vec2> {
+        if from.distance(to) < 30.0 && self.walkable(from, to) {
+            return vec![to];
+        }
+        let ends = self.ways(to);
+        let mut far = vec![f32::MAX; self.nodes.len()];
+        let mut back = vec![u32::MAX; self.nodes.len()];
+        // Largest first in the heap, so distances are negative. Centimetres are exact enough
+        let mut heap = BinaryHeap::new();
+        for (i, d) in self.ways(from) {
+            far[i] = d;
+            heap.push((-(d * 100.0) as i64, i as u32));
+        }
+        let (mut best, mut last) = (f32::MAX, None);
+        while let Some((d, i)) = heap.pop() {
+            let (d, i) = (-d as f32 / 100.0, i as usize);
+            if d > best {
+                break;
+            }
+            if d > far[i] + 0.02 {
+                continue;
+            }
+            if let Some(e) = ends.iter().find(|e| e.0 == i).filter(|e| far[i] + e.1 < best) {
+                (best, last) = (far[i] + e.1, Some(i));
+            }
+            for (j, w) in &self.nodes[i].links {
+                let n = far[i] + w;
+                if n < far[*j as usize] - 0.001 {
+                    far[*j as usize] = n;
+                    back[*j as usize] = i as u32;
+                    heap.push((-(n * 100.0) as i64, *j));
+                }
+            }
+        }
+        if last.is_none() {
+            return vec![];
+        }
+        let mut v = vec![to];
+        let mut at = last;
+        while let Some(i) = at {
+            v.push(self.nodes[i].pos);
+            at = (back[i] != u32::MAX).then_some(back[i] as usize);
+        }
+        v.reverse();
+        // Cuts the corners that nobody would walk
+        let (mut out, mut here, mut i) = (vec![], from, 0);
+        while i < v.len() {
+            let mut j = i;
+            while j + 1 < v.len() && j < i + 8 && here.distance(v[j + 1]) < 24.0 && self.walkable(here, v[j + 1]) {
+                j += 1;
+            }
+            here = v[j];
+            out.push(here);
+            i = j + 1;
+        }
+        out
     }
 
     /// Moves the fight on board and returns the damage to the pilot.
@@ -873,37 +785,29 @@ impl Deck {
         harm
     }
 
-    /// Whether every desk can be reached on foot. For tests.
+    pub fn paths_len(&self) -> usize {
+        self.nodes.len()
+    }
+    /// Whether every desk and every room can be reached on foot, step by step. For tests.
     pub fn connected(&self) -> Result<(), String> {
-        let step = 0.25;
-        let (nx, ny) = ((self.w as f32 / step) as usize, (self.h as f32 / step) as usize);
-        let at = |x: usize, y: usize| vec2(x as f32, y as f32) * step;
-        let mut seen = vec![false; nx * ny];
-        let (sx, sy) = ((self.pos.x / step).round() as usize, (self.pos.y / step).round() as usize);
-        if !self.free(at(sx, sy)) {
+        if !self.free(self.pos) {
             return Err(format!("{:?}: the first place is blocked", self.site));
         }
-        let mut todo = vec![(sx, sy)];
-        seen[sy * nx + sx] = true;
-        while let Some((x, y)) = todo.pop() {
-            for (dx, dy) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1)] {
-                let (x, y) = ((x as i32 + dx) as usize, (y as i32 + dy) as usize);
-                if x < nx && y < ny && !seen[y * nx + x] && self.free(at(x, y)) {
-                    seen[y * nx + x] = true;
-                    todo.push((x, y));
+        let goals = self.desks.iter().map(|d| (d.title, d.spot)).chain(self.zones.iter().map(|z| (z.room.name(), z.hub)));
+        for (name, goal) in goals {
+            let mut p = self.pos;
+            let way = self.route(self.pos, goal);
+            if way.is_empty() {
+                return Err(format!("{:?} {:?}: no way at all to {name} at {goal}", self.site, self.faction));
+            }
+            for q in way {
+                if !self.walkable(p, q) {
+                    let n = (p.distance(q) / 0.3).ceil();
+                    let bad = (0..=n as i32).map(|i| p.lerp(q, i as f32 / n)).find(|p| !self.free(*p)).unwrap_or(p);
+                    let thing = self.props.iter().find(|o| o.block().holds(bad, 0.5)).map_or("a wall", |o| o.kind);
+                    return Err(format!("{:?} {:?}: no way to {name}, blocked at {bad} between {p} and {q} by {thing}", self.site, self.faction));
                 }
-            }
-        }
-        let reached = |p: Vec2, far: f32| (0..ny).any(|y| (0..nx).any(|x| seen[y * nx + x] && at(x, y).distance(p) < far));
-        for d in &self.desks {
-            if !reached(d.spot, REACH - 0.3) && !reached(d.pos, REACH - 0.3) {
-                return Err(format!("{:?}: {} cannot be reached", self.site, d.title));
-            }
-        }
-        for z in &self.zones {
-            let c = vec2(z.area.x + z.area.w * 0.5, z.area.y + z.area.h * 0.5);
-            if !reached(c, z.area.w.min(z.area.h) * 0.5) {
-                return Err(format!("{:?}: {} cannot be entered", self.site, z.room.name()));
+                p = q;
             }
         }
         Ok(())
@@ -915,15 +819,12 @@ impl Field for Deck {
         Deck::free(self, p)
     }
     fn open(&self, p: Vec2) -> bool {
-        self.tile(p.x.floor() as i32, p.y.floor() as i32).open()
+        Deck::open(self, p)
     }
     fn toward(&self, from: Vec2, to: Vec2) -> Vec2 {
-        if self.clear(from, to) {
+        if self.clear(from, to) && self.walkable(from, to) {
             return to;
         }
-        let (Some(a), Some(b)) = (self.zone(from), self.zone(to)) else { return to };
-        // The farthest corner of the way that can be seen from here
-        let way = self.route(from, a, to, b);
-        way.iter().rev().find(|p| self.clear(from, **p)).or(way.first()).copied().unwrap_or(to)
+        self.route(from, to).first().copied().unwrap_or(to)
     }
 }

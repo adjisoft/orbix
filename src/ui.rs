@@ -115,6 +115,15 @@ impl Ui {
             self.line(p[i], p[(i + 1) % p.len()], w, c);
         }
     }
+    /// A plate with round corners, the shape of everything that one can hold in the hand.
+    pub fn round(&self, r: Rect, turn: f32, c: Color) {
+        let k = turn.min(r.w * 0.5).min(r.h * 0.5);
+        let mut p = Vec::with_capacity(32);
+        for (n, m) in [vec2(r.x + r.w - k, r.y + k), vec2(r.x + r.w - k, r.y + r.h - k), vec2(r.x + k, r.y + r.h - k), vec2(r.x + k, r.y + k)].into_iter().enumerate() {
+            for i in 0..=6 { p.push(m + Vec2::from_angle((n as f32 - 1.0 + i as f32 / 6.0) * std::f32::consts::FRAC_PI_2) * k) }
+        }
+        self.polygon(&p, c);
+    }
     /// Any shape without dents.
     fn polygon(&self, p: &[Vec2], c: Color) {
         let vertices = p.iter().map(|p| Vertex::new2((*p * self.s).extend(0.0), Vec2::ZERO, c)).collect();

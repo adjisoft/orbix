@@ -154,6 +154,8 @@ impl Game {
         let me = self.me();
         let mut d = Deck::own(me.class(), me.faction(), &self.life.crew);
         d.rng = Rng(derive(self.pilot, self.time as u64));
+        d.social.names = crate::social::names(self, "the ship");
+        d.social.rumours = crate::social::rumours(self);
         d
     }
     /// One entry for every room of the ship; a new ship is whole.
@@ -475,7 +477,7 @@ impl Game {
         if zone >= d.zones.len() {
             return None;
         }
-        let mid = d.zones[zone].area.center();
+        let mid = d.zones[zone].hub;
         let officers = &self.life.crew.officers;
         // Engineers first, then whoever is near; people who already work somewhere else stay there if they can
         let worth = |f: &crate::deck::Folk| f.pos.distance(mid) + if f.job.is_some() { 30.0 } else { 0.0 } - if f.crew.and_then(|n| officers.get(n)).is_some_and(|p| p.role == Role::Engineer) { 12.0 } else { 0.0 };
@@ -590,7 +592,12 @@ impl Game {
                     match worst.filter(|_| d.folk[i].health > 0.4) {
                         Some(z) if self.rng.chance(dt * 0.16) => send(&mut d, i, z),
                         Some(_) => {}
-                        None if self.rng.chance(dt * 0.05) => {
+                        // In the middle of a talk nobody walks away
+                        None if d.folk[i].hold > 0.0 => {}
+                        None if self.rng.chance(dt * if d.folk[i].seat.is_some() { 0.02 } else { 0.07 }) => {
+                            if self.rng.chance(0.6) && sit_down(&mut d, i, &mut self.rng) {
+                                continue;
+                            }
                             let home = d.folk[i].home;
                             let to = if zone != Some(home) || self.rng.chance(0.6) { home } else { self.rng.below(d.zones.len()) };
                             walk(&mut d, i, to);
@@ -695,11 +702,19 @@ fn send(d: &mut Deck, i: usize, zone: usize) {
     walk(d, i, zone);
 }
 fn walk(d: &mut Deck, i: usize, zone: usize) {
-    let from = d.zone(d.folk[i].pos).unwrap_or(d.folk[i].room);
     if let Some(p) = d.spot(zone) {
-        d.folk[i].path = d.route(d.folk[i].pos, from, p, zone);
-        d.folk[i].room = zone;
+        d.send(i, p, zone);
     }
+}
+/// Off duty: a seat at the table, a bunk, or the machines of the room.
+fn sit_down(d: &mut Deck, i: usize, r: &mut Rng) -> bool {
+    let list: Vec<usize> = (0..d.seats.len()).filter(|s| d.folk[i].seat != Some(*s) && d.seat_free(*s)).collect();
+    if list.is_empty() {
+        return false;
+    }
+    let seat = r.pick(&list);
+    d.sit(i, seat);
+    true
 }
 
 /// How far from a star the ship stops: near enough for the scoops, far enough for the radiators.

@@ -10,7 +10,7 @@ SCENES="${ORBIX_SCENES:-$(sed -n '/^const STEPS/,/^];/p' src/tour.rs | grep -o '
 IFS=, read -ra ALL <<< "$SCENES"
 PIDS=()
 tour() { # name quality size; split over two processes, because one full tour takes too long
-  mkdir -p "$OUT/$1"; rm -f "$OUT/$1"/[0-9][0-9]-*.png
+  mkdir -p "$OUT/$1"; rm -f "$OUT/$1"/[0-9]*-*.png
   local k n=${#ALL[@]}
   for k in 0 1; do
     local part=("${ALL[@]:k*n/2:(k+1)*n/2-k*n/2}"); [ ${#part[@]} -gt 0 ] || continue
@@ -19,13 +19,13 @@ tour() { # name quality size; split over two processes, because one full tour ta
       timeout 540 xvfb-run -a -s "-screen 0 $3x24" target/release/orbix-desktop > "$OUT/$1/log$k" 2>&1 & PIDS+=("$!:$OUT/$1/log$k")
   done
 }
-cargo test -q --release --test rules > "$OUT/tests.log" 2>&1 & T=$!
+cargo test -q --release > "$OUT/tests.log" 2>&1 & T=$!
 tour high High 1600x720
 tour low Low 1600x720
 R=0
 wait $T || R=1; tail -4 "$OUT/tests.log"
 for p in "${PIDS[@]}"; do wait "${p%%:*}" || { R=1; echo "Tour failed:"; tail -5 "${p#*:}"; }; done
-N=$(find "$OUT/high" "$OUT/low" -maxdepth 1 -name '[0-9][0-9]-*.png' | wc -l)
+N=$(find "$OUT/high" "$OUT/low" -maxdepth 1 -name '[0-9]*-*.png' | wc -l)
 echo "$N pictures of $((2 * ${#ALL[@]})) scenes"
 [ "$N" -eq $((2 * ${#ALL[@]})) ] || R=1
 exit $R

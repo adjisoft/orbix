@@ -93,9 +93,16 @@ Parts of 320 x 320 frames that hold light and masks, not colours; the channels a
 ## I. Voyages and regions (0.5)
 
 - `tools/deck/gear.py`: machines for the rooms of ships, weapons in the hand (`arm_*`, 1.6 m of canvas) and armour over a person (`wear_*`, 2.4 m). `pack.py` puts the last two into `things.png` as well, for fights outside.
-- `tools/ground/town.py`: hover bike, crawler, skiff, four houses and the gate of a land station.
+- `tools/ground/town.py`: hover bike, crawler, skiff, twelve buildings and the gate of a land station. The buildings go into a sheet of their own, `assets/town.png` (four in a row, room for four more). They may turn up to 45 degrees, so their shadows are drawn from the buildings themselves. When a building changes, change its walls in `land.rs` (`walls`) too.
+- `tools/deck/folk.py`: people from above, standing, walking, sitting, talking, working and lying down.
 - `tools/earth.py`: `assets/earth.png`, 1024 x 512, equirectangular, from Natural Earth 1:110m land (public domain).
 - `tools/music/cues.py`: `chime.ogg` for arrivals, `alarm.ogg` for trouble. Android plays them with SoundPool; the desktop build is silent.
 - `things.png` is full. New things there need smaller sizes or a second sheet.
+
+## J. Cities and industry (0.7)
+
+- `tools/city/city.py`: cars, truck, bus, flying cars, delivery robot, kiosk, planter, sign, charger, and the parts of machines (belts, presses, bases and links of robot arms, furnace, vat, column, hydroponic racks). Packed into `assets/city.png`. Vehicles look up; machines have their front at the bottom.
+- `tools/ground/solids.py`: measures which discs of a picture on the ground are solid, for `SOLID` in `src/soil.rs`.
+- Streets, crossings, lights and moving parts are drawn by the game (`src/streets.rs`, `src/machines.rs`).
 
 After any change: `python3 tools/pack.py`.

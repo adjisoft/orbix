@@ -36,6 +36,8 @@ pub enum Mode {
     Normal,
     /// Supercruise, a journey inside one system, see `voyage.rs`.
     Cruise,
+    /// The drive is on and the pilot steers, see `roam.rs`.
+    Roam,
     /// The tunnel between systems: time left, and where it leads.
     Hyper { left: f32, to: usize },
     Docked(usize),
@@ -159,10 +161,13 @@ pub struct Game {
     pub land: Option<Box<Land>>,
     /// Crew, missions, standing, stories and everything else that makes up a life in space.
     pub life: Career,
+    /// People that the pilot knows, letters and calls.
+    pub book: crate::contacts::Book,
     pub(crate) visitors: f32,
     next_id: u32,
     /// The journey that the ship is on, and what has stopped it.
     pub voyage: Option<Voyage>,
+    pub roaming: Option<crate::roam::Roam>,
     pub incident: Option<Incident>,
     /// The latest great news, shown for a few seconds.
     pub notice: Option<Notice>,
@@ -200,13 +205,13 @@ impl Game {
             here: 0, epoch: 0, deck: None, mode: Mode::Docked(dock), charge: None, fuel: me.spec().fuel, ships: vec![me],
             bolts: vec![], drift: vec![], events: vec![Event::Arrived], message: (String::new(), 0.0), target: None, route: None, course: None, path: vec![],
             cruise: 0.0, autodock: false, credits: 2500, bounty: 0, cargo: [0; GOODS.len()],
-            kills: 0, jumps: 0, time: 0.0, home: (0, dock), bench: false, rng: Rng(0x5EED ^ pilot), next_id: 2, voyage: None, incident: None, notice: None, wounds: vec![], site: None, trek: None, kit: Kit::default(), clock: 0.0, warp: 0, tide: 0.0, rate: 1.0, pilot,
-            anchor: Anchor { port: None, host: 0, at: DVec2::ZERO, go: DVec2::ZERO, pos: DVec2::ZERO, vel: DVec2::ZERO }, land: None, life: Career::new(pilot), visitors: 30.0,
+            kills: 0, jumps: 0, time: 0.0, home: (0, dock), bench: false, rng: Rng(0x5EED ^ pilot), next_id: 2, voyage: None, roaming: None, incident: None, notice: None, wounds: vec![], site: None, trek: None, kit: Kit::default(), clock: 0.0, warp: 0, tide: 0.0, rate: 1.0, pilot,
+            anchor: Anchor { port: None, host: 0, at: DVec2::ZERO, go: DVec2::ZERO, pos: DVec2::ZERO, vel: DVec2::ZERO }, land: None, life: Career::new(pilot), book: Default::default(), visitors: 30.0,
             galaxy, sys,
         };
         g.moor(dock);
         g.tune();
-        g.say(format!("Welcome, {}. Walk to any desk, or open the Hub", g.life.commander()));
+        g.say(format!("Welcome, {}. Walk to any desk, or look at your watch", g.life.commander()));
         g
     }
 
@@ -428,7 +433,7 @@ impl Game {
         (i, physics::orbit(self.sys.bodies[i].gm, at, vel))
     }
     /// Moves a place out of planets and stars, up to where a ship can stay.
-    fn clear(&self, p: DVec2) -> DVec2 {
+    pub(crate) fn clear(&self, p: DVec2) -> DVec2 {
         let floor = |b: &Body| if b.is_star() { b.radius * if matches!(b.kind, Kind::Star(c) if c.is_compact()) { 1.5 } else { 1.6 } } else { b.radius + (low_orbit(b) - b.radius) * 0.7 };
         let hit = self.sys.bodies.iter().find(|b| !b.is_port() && b.pos.distance(p) < floor(b));
         hit.map_or(p, |b| b.pos + (p - b.pos).normalize_or(dvec2(1.0, 0.0)) * floor(b) * 1.0001)
@@ -546,6 +551,7 @@ impl Game {
                 self.drop_out(None);
                 self.say("Dropped out. The destination is still set");
             }
+            (Mode::Roam, _) => self.roam_stop(),
             _ => {}
         }
         self.autodock = false;
@@ -648,7 +654,7 @@ impl Game {
         self.mode = Mode::Normal;
         self.cruise = 0.0;
         self.warp = 0;
-        (self.voyage, self.incident) = (None, None);
+        (self.voyage, self.incident, self.roaming) = (None, None, None);
         self.ships.truncate(1);
         self.bolts.clear();
         self.ships[0].pos = p;
@@ -777,7 +783,8 @@ impl Game {
             Mode::Descent { to, .. } => self.touch_down(to),
             Mode::Surface(i) => {
                 self.hover(i);
-                self.walk(input, dt);
+                // The town waits while the pilot is inside a building
+                if self.deck.is_none() { self.walk(input, dt) }
             }
             Mode::Trek(i) => {
                 self.hover(i);
@@ -802,8 +809,12 @@ impl Game {
                 }
             }
             Mode::Cruise => self.voyage_step(dt),
+            Mode::Roam => self.roam_step(input, dt),
         }
         self.tend(dt);
+        if !self.bench {
+            self.book_step(dt);
+        }
     }
 
     // --- On foot, inside ---
@@ -817,9 +828,11 @@ impl Game {
                     let b = &self.sys.bodies[i];
                     let Kind::Station(_, port) = b.kind else { return false };
                     let people = if b.people < 1.0e4 { 10 } else if b.people < 1.0e5 { 20 } else { 30 };
-                    self.deck = Some(Box::new(Deck::station(site, b.seed, b.faction, port, self.harbourmaster(b), self.me().class(), people)));
+                    self.deck = Some(Box::new(Deck::station(site, b.seed, b.faction, port, self.harbourmaster(b), (self.me().class(), self.me().faction()), people)));
+                    self.gossip(&self.sys.bodies[i].name.clone());
                 }
             }
+            Mode::Surface(_) if self.deck.as_ref().is_some_and(|d| matches!(d.site, Site::House { .. })) => {}
             Mode::Normal | Mode::Cruise if self.deck.is_some() => {
                 let danger = self.ships[1..].iter().any(|s| hostile(Team::Player, s.team, self.bounty > 0) && s.pos.distance(self.me().pos) < 12_000.0);
                 let boarded = self.deck.as_ref().is_some_and(|d| d.fray.foes() > 0);
@@ -837,8 +850,77 @@ impl Game {
         let push = input.ctrl.aim.map_or(Vec2::ZERO, |a| Vec2::from_angle(a) * input.push);
         if let Some(d) = &mut self.deck {
             d.step(push, dt);
+            self.credits += std::mem::take(&mut d.social.thanks);
+            let deeds = std::mem::take(&mut d.social.deeds);
+            if !deeds.is_empty() {
+                self.remember(deeds);
+                self.introduce();
+            }
         }
         true
+    }
+    /// Tells the people on the deck what is new, and what everything is called.
+    pub(crate) fn gossip(&mut self, place: &str) {
+        let (rumours, names) = (crate::social::rumours(self), crate::social::names(self, place));
+        if let Some(d) = &mut self.deck {
+            (d.social.rumours, d.social.names) = (rumours, names);
+        }
+        self.introduce();
+        // Friends who live here and are awake may walk past
+        let here: Vec<_> = self.book.friends.iter().filter(|f| f.star == self.here && f.place == place && f.bond > -40 && matches!(crate::contacts::presence(f.faction, f.seed, self.time), crate::contacts::Presence::Online)).map(|f| (f.seed, f.faction, f.role)).collect();
+        if let Some(d) = self.deck.as_mut().filter(|d| matches!(d.site, Site::Station { .. })) {
+            d.invite(&here);
+        }
+    }
+    /// The people on the deck know who has met the pilot before.
+    pub(crate) fn introduce(&mut self) {
+        let known: Vec<_> = self.book.friends.iter().map(|f| (f.seed, f.bond, f.known)).collect();
+        if let Some(c) = self.land.as_mut().and_then(|l| l.city.as_mut()) { c.social.known.clone_from(&known) }
+        if let Some(d) = &mut self.deck { d.social.known = known }
+    }
+    /// Through the door of a building in a town, or with its lift to another floor.
+    pub fn enter(&mut self) {
+        let Some(l) = self.land.as_ref() else { return };
+        let Some(t) = l.doorstep() else { return };
+        let kind = crate::indoors::House::of(t.id);
+        self.floor(t.id, kind, 0, self.sys.bodies[l.body].faction);
+        if let Some(l) = &mut self.land {
+            // There is air inside
+            (l.vel, l.air) = (Vec2::ZERO, l.air_max);
+            if let Some(c) = &mut l.city { c.social.meeting = None }
+        }
+    }
+    fn floor(&mut self, id: u64, kind: crate::indoors::House, floor: u8, faction: Faction) {
+        self.deck = Some(Box::new(Deck::house(id, kind, floor, faction)));
+        self.gossip(kind.name());
+        if let (Some(d), Some(c)) = (&mut self.deck, self.land.as_ref().and_then(|l| l.city.as_ref())) {
+            d.social.names[2].clone_from(&c.social.names[2]);
+        }
+    }
+    pub fn lift(&mut self) {
+        let Some(Site::House { id, kind, floor }) = self.deck.as_ref().map(|d| d.site) else { return };
+        let next = if floor + 1 < kind.floors(id) { floor + 1 } else { 0 };
+        self.floor(id, kind, next, self.deck.as_ref().map_or(Faction::Human, |d| d.faction));
+        // One steps out of the lift, not through the front door
+        if let Some(d) = &mut self.deck {
+            if let Some(k) = d.desks.iter().find(|k| k.what == crate::deck::Use::Lift) {
+                (d.pos, d.face) = (k.spot, std::f32::consts::FRAC_PI_2);
+            }
+        }
+        self.say(if next == 0 { "Ground floor".to_string() } else { format!("Floor {next}") });
+    }
+    /// Tells the people of a town what is new.
+    pub(crate) fn chatter(&mut self) {
+        let Some(l) = self.land.as_ref().filter(|l| l.city.is_some()) else { return };
+        let (body, region) = (l.body, l.region);
+        let place = self.regions_of(body).get(region).map_or(self.sys.bodies[body].name.clone(), |r| r.name.clone());
+        let mut names = crate::social::names(self, &place);
+        names[2].clone_from(&self.sys.bodies[body].name);
+        let rumours = crate::social::rumours(self);
+        if let Some(c) = self.land.as_mut().and_then(|l| l.city.as_mut()) {
+            (c.social.rumours, c.social.names) = (rumours, names);
+        }
+        self.introduce();
     }
 
     /// Leaves the helm to walk through the own ship.
@@ -913,7 +995,7 @@ impl Game {
     }
 
     pub(crate) fn overheat(&mut self, dt: f32) {
-        if self.me().heat > 100.0 && matches!(self.mode, Mode::Normal | Mode::Cruise) {
+        if self.me().heat > 100.0 && matches!(self.mode, Mode::Normal | Mode::Cruise | Mode::Roam) {
             let me = &mut self.ships[0];
             me.heat = me.heat.min(150.0);
             me.hull -= (me.heat - 100.0) * 0.0025 * me.spec().hull * dt;
@@ -965,6 +1047,7 @@ impl Game {
         let me = &mut self.ships[0];
         (me.pos, me.vel, me.heat, me.shield, me.hold) = (at, Vec2::ZERO, 0.0, me.spec().shield, None);
         self.docked(i);
+        self.welcome_mail();
         self.events.push(Event::Save);
     }
 
@@ -1098,7 +1181,7 @@ impl Game {
     }
 
     /// What stars do to a ship in ordinary flight: light, tides, magnetic fields and beams.
-    fn hazards(&mut self, dt: f32) {
+    pub(crate) fn hazards(&mut self, dt: f32) {
         (self.tide, self.rate) = (0.0, 1.0);
         if self.swallowed() {
             return;

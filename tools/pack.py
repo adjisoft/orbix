@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Turns the drawn pictures in assets/src into what the game embeds:
 
-assets/atlas.png (2048 x 2048, one draw call for almost everything), assets/icons.png, assets/things.png, assets/deck.png, assets/sky, assets/ground,
+assets/atlas.png (2048 x 2048, one draw call for almost everything), assets/icons.png, assets/things.png, assets/deck.png, assets/city.png, assets/sky, assets/ground,
 assets/deck, src/atlas.rs, src/sky.rs, src/soil.rs, src/decks.rs
 """
-import json, math, subprocess
+import json, math, subprocess, sys
 from pathlib import Path
 import cairo
 import numpy as np
@@ -34,6 +34,16 @@ def load(name):
         if (d / f"{name}.png").exists():
             return cairo.ImageSurface.create_from_png(str(d / f"{name}.png"))
     return None
+
+
+def pixels(path):
+    s = cairo.ImageSurface.create_from_png(str(path))
+    t = cairo.ImageSurface(cairo.FORMAT_ARGB32, s.get_width(), s.get_height())
+    c = cairo.Context(t)
+    c.set_source_surface(s)
+    c.paint()
+    t.flush()
+    return np.ndarray((t.get_height(), t.get_width(), 4), np.uint8, t.get_data(), strides=(t.get_stride(), 4, 1)).astype(np.float32)[:, :, :4].copy()
 
 
 def paint(ctx, src, x, y, size):
@@ -107,7 +117,7 @@ sheet.write_to_png(str(ROOT / "assets/icons.png"))
 sheet = cairo.ImageSurface(cairo.FORMAT_ARGB32, 2048, 2048)
 ctx, things, lines = cairo.Context(sheet), [], []
 flat = ("soil_", "height_", "fog", "cloud", "flakes", "water", "shore")
-found = []
+found, houses = [], []
 for p in sorted(GROUND.glob("*.png")):
     if not p.stem.startswith(flat):
         shadow = p.stem.endswith("_shadow")
@@ -124,7 +134,10 @@ for p in sorted(GROUND.glob("*.png")):
             c.set_source_surface(src, (m - n) // 2, (m - n) // 2)
             c.paint()
             src = cut
-        size = 200 if p.stem.startswith("house") else 290 if n >= 512 else 192 if p.stem.startswith(("rock", "crystal", "flora", "pod", "debris")) else min(n, 256)
+        size = 290 if n >= 512 else 192 if p.stem.startswith(("rock", "crystal", "flora", "pod", "debris")) else min(n, 256)
+        if p.stem.startswith("house"):
+            houses.append((p.stem, src))
+            continue
         found.append((size // 2 if shadow else size, p.stem, src))
 # What people carry and wear is also seen outside
 for p in sorted((ROOT / "assets/src/deck").glob("*.png")):
@@ -140,6 +153,16 @@ for size, name, src in sorted(found, key=lambda f: (-f[0], f[1])):
     things.append((name, x + 1, y + 1, size - 2))
     x, high = x + size, max(high, size)
 sheet.write_to_png(str(ROOT / "assets/things.png"))
+# Buildings have a sheet of their own: four in a row. Their shadows are drawn from the buildings themselves, as those may turn
+houses = [h for h in houses if not h[0].endswith("_shadow")]
+sheet = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1024, 1024)
+ctx, homes = cairo.Context(sheet), []
+if len(houses) > 16:
+    raise SystemExit("town.png is full")
+for i, (name, src) in enumerate(sorted(houses)):
+    paint(ctx, src, i % 4 * 256 + 1, i // 4 * 256 + 1, 254)
+    homes.append((name, i % 4 * 256 + 1, i // 4 * 256 + 1, 254))
+sheet.write_to_png(str(ROOT / "assets/town.png"))
 SOIL = ROOT / "assets/ground"
 SOIL.mkdir(exist_ok=True)
 soils = []
@@ -157,16 +180,24 @@ for p in sorted(GROUND.glob("*.png")):
         soils.append((p.stem, f"ground/{p.stem}.png"))
 code = ["//! Written by tools/pack.py. Do not edit.", "", "/// Name, x, y, size within things.png.", f"pub const THINGS: [(&str, u16, u16, u16); {len(things)}] = ["]
 code += [f'    ("{n}", {x}, {y}, {s}),' for n, x, y, s in sorted(things)]
+code += ["];", "", "/// The same for town.png.", f"pub const HOMES: [(&str, u16, u16, u16); {len(homes)}] = ["]
+code += [f'    ("{n}", {x}, {y}, {s}),' for n, x, y, s in homes]
 code += ["];", "", "pub fn picture(name: &str) -> Option<&'static [u8]> {", "    Some(match name {"]
 code += [f'        "{n}" => include_bytes!("../assets/{f}"),' for n, f in soils]
-(ROOT / "src/soil.rs").write_text("\n".join(code + ["        _ => return None,", "    })", "}"]) + "\n")
+# Where one bumps into things
+sys.path.insert(0, str(ROOT / "tools/ground"))
+from solids import THINGS, discs
+solid = [(n, discs(pixels(ROOT / "assets/src" / d / f"{n}.png")[:, :, 3] / 255.0)) for d, names in [("ground", THINGS), ("city", ["kiosk", "planter", "sign", "charger"])] for n in names]
+code += ["        _ => return None,", "    })", "}", "", "/// Discs that one cannot walk through, by picture: x, y and radius, where the picture spans -1 to 1.", f"pub const SOLID: [(&str, &[(f32, f32, f32)]); {len(solid)}] = ["]
+code += [f'    ("{n}", &[' + ", ".join(f"({x:.3f}, {y:.3f}, {r:.3f})" for x, y, r in v) + "])," for n, v in solid] + ["];"]
+(ROOT / "src/soil.rs").write_text("\n".join(code) + "\n")
 
 # Furniture and people inside stations: cut to what is drawn, but around the middle of the picture, so that it still turns there
 DECK, HALL = ROOT / "assets/src/deck", ROOT / "assets/deck"
 HALL.mkdir(exist_ok=True)
 METRES = dict(counter=4, terminal=1.6, holotable=3.4, crate1=1.5, crate2=3, container=6.5, barrels=2.2, bench=3.6, rack=3.2, engine=4.4, sofa=2.8, table=3.2, bar=6, bed=2.6, plant1=1.6, plant2=2.4,
               desk=2.8, server=3, loader=5, pump=2.4, pillar=1.8, helm=6.5, medbed=3, reactor=7, board=3, stall=4, clamp=5,
-              emitter=3, breech=3.4, scrubber=2.6, locker=2.6, core=4.4, arm_sword=1.6, arm_saber=1.6, arm_pistol=1.6, arm_rifle=1.6, arm_caster=1.6)
+              emitter=3, breech=3.4, scrubber=2.6, locker=2.6, core=4.4, fountain=5.4, tree=4.6, tram=8, hover=1.7, arm_sword=1.6, arm_saber=1.6, arm_pistol=1.6, arm_rifle=1.6, arm_caster=1.6)
 found = []
 for p in sorted(DECK.glob("*.png")):
     if p.stem.startswith(("floor_", "wall")):
@@ -210,13 +241,73 @@ for w, h, name, src, n, fw, fh, m in sorted(found, key=lambda f: (-f[1], f[2])):
     x, high = x + w + 2, max(high, h + 2)
 print("deck.png is used up to line", y + high)
 sheet.write_to_png(str(ROOT / "assets/deck.png"))
+# Streets and workshops: the same kind of sheet
+CITY_M = dict(car1=5, car2=5, car3=5, car4=5, car5=5, truck=10, bus=12, flyer1=6, flyer2=6, flyer3=6, flyer4=8.5, courier=2.2, kiosk=5, planter=5, sign=7, charger=1.6,
+              belt=3, armbase=2.2, arm1=2.4, arm2=2.2, claw=1.2, press=3.6, vat=4, column=3.2, furnace=4.4, hydro=4, jig=5.4, part1=0.8, part2=0.8, part3=0.8, part4=0.9, part5=0.7)
+found = []
+for p in sorted((ROOT / "assets/src/city").glob("*.png")):
+    src = cairo.ImageSurface.create_from_png(str(p))
+    n, shadow = src.get_width(), p.stem.endswith("_shadow")
+    a = np.ndarray((n, n, 4), np.uint8, src.get_data(), strides=(src.get_stride(), 4, 1))[:, :, 3]
+    ys, xs = np.nonzero(a > 3)
+    w, h = (min(n, 2 * int(max(n / 2 - v.min(), v.max() + 1 - n / 2)) + 4) for v in (xs, ys))
+    k = 0.5 if shadow else 1.0
+    found.append((math.ceil(w * k), math.ceil(h * k), p.stem, src, n, w, h, CITY_M[p.stem.removesuffix("_shadow")]))
+sheet = cairo.ImageSurface(cairo.FORMAT_ARGB32, 2048, 1024)
+ctx, works = cairo.Context(sheet), []
+x = y = high = 0
+for w, h, name, src, n, fw, fh, m in sorted(found, key=lambda f: (-f[1], f[2])):
+    if x + w + 2 > 2048:
+        x, y, high = 0, y + high, 0
+    if y + h + 2 > 1024:
+        raise SystemExit("city.png is full")
+    ctx.save()
+    ctx.rectangle(x + 1, y + 1, w, h)
+    ctx.clip()
+    size = n * w / fw
+    paint(ctx, src, x + 1 + (w - size) / 2, y + 1 + (h - size) / 2, size)
+    ctx.restore()
+    works.append((name, x + 1, y + 1, w, h, m * fw / n))
+    x, high = x + w + 2, max(high, h + 2)
+print("city.png is used up to line", y + high)
+sheet.write_to_png(str(ROOT / "assets/city.png"))
 code = ["//! Written by tools/pack.py. Do not edit.", "", "/// Name, x, y, width, height within deck.png, and width in metres.", f"pub const PROPS: [(&str, u16, u16, u16, u16, f32); {len(props)}] = ["]
 code += [f'    ("{n}", {x}, {y}, {w}, {h}, {m:.3f}),' for n, x, y, w, h, m in sorted(props)]
+code += ["];", "", "/// The same for city.png.", f"pub const CITY: [(&str, u16, u16, u16, u16, f32); {len(works)}] = ["]
+code += [f'    ("{n}", {x}, {y}, {w}, {h}, {m:.3f}),' for n, x, y, w, h, m in sorted(works)]
 code += ["];", "", "pub fn floor(name: &str) -> Option<&'static [u8]> {", "    Some(match name {"]
 code += [f'        "{p.stem}" => include_bytes!("../assets/deck/{p.name}"),' for p in sorted(HALL.glob("*.jpg"))]
 code += ["        _ => return None,", "    })", "}", "", "pub fn hull(name: &str) -> Option<&'static [u8]> {", "    Some(match name {"]
 code += [f'        "{p.stem}" => include_bytes!("../assets/hull/{p.name}"),' for p in hulls]
 (ROOT / "src/decks.rs").write_text("\n".join(code + ["        _ => return None,", "    })", "}"]) + "\n")
+
+# Outline of every hull: how far the part around the middle line reaches to the left and to the right
+ROWS, lines, wides = 64, [], []
+for h in HULLS:
+    for f in FACTIONS:
+        src = load(f"{h}_{f}")
+        n = src.get_width()
+        a = np.ndarray((n, n, 4), np.uint8, src.get_data(), strides=(src.get_stride(), 4, 1))[:, :, 3] > 90
+        row = []
+        # And everything of it, with wings and engines, for whoever walks around it
+        whole = [a[k * n // ROWS:(k + 1) * n // ROWS].mean(0) > 0.25 for k in range(ROWS)]
+        wides.append("    [" + ", ".join("({:.3f}, {:.3f})".format(*((n / 2 - v[0]) / (n / 2) if len(v := np.nonzero(b)[0]) else 0, (v[-1] + 1 - n / 2) / (n / 2) if len(v) else 0)) for b in whole) + "],")
+        for k in range(ROWS):
+            band = a[k * n // ROWS:(k + 1) * n // ROWS].mean(0) > 0.5
+            ends, gap = [], max(2, n // 90)
+            for side in (band[:n // 2][::-1], band[n // 2:]):
+                hit = np.nonzero(side)[0]
+                far, last = 0, -1
+                for x in hit:
+                    if x - last > gap + (n // 24 if last < 0 else 0):
+                        break
+                    far = last = x + 1
+                ends.append(far / (n / 2))
+            row.append(ends)
+        lines.append("    [" + ", ".join(f"({l:.3f}, {q:.3f})" for l, q in row) + "],")
+with open(ROOT / "src/decks.rs", "a") as out:
+    out.write("\n/// Outline of every hull, by class and then faction, from the bow to the stern in 64 steps: how far it reaches to the\n/// left and right of its middle line, where the picture spans -1 to 1.\npub const OUTLINES: [[(f32, f32); 64]; 30] = [\n" + "\n".join(lines) + "\n];\n")
+    out.write("\n/// The same for the whole picture, with wings and engines.\npub const SPANS: [[(f32, f32); 64]; 30] = [\n" + "\n".join(wides) + "\n];\n")
 
 code = ["//! Written by tools/pack.py. Do not edit.", "", "/// Name, x, y, width, height.", f"pub const CELLS: [(&str, u16, u16, u16, u16); {len(cells)}] = ["]
 code += [f'    ("{n}", {x}, {y}, {w}, {h}),' for n, x, y, w, h in cells]
@@ -226,16 +317,6 @@ for title, key, kind, note in [("ENGINES", "engines", "(f32, f32, f32)", "Engine
     code += ["    &[" + ", ".join("(" + ", ".join(f"{float(v):.3f}" for v in e) + ")" for e in data.get(f"{h}_{f}", {}).get(key, [])) + "]," for h in HULLS for f in FACTIONS]
     code += ["];"]
 (ROOT / "src/atlas.rs").write_text("\n".join(code) + "\n")
-
-
-def pixels(path):
-    s = cairo.ImageSurface.create_from_png(str(path))
-    t = cairo.ImageSurface(cairo.FORMAT_ARGB32, s.get_width(), s.get_height())
-    c = cairo.Context(t)
-    c.set_source_surface(s)
-    c.paint()
-    t.flush()
-    return np.ndarray((t.get_height(), t.get_width(), 4), np.uint8, t.get_data(), strides=(t.get_stride(), 4, 1)).astype(np.float32)[:, :, :4].copy()
 
 
 # The galaxy map is logarithmic, so the picture of the Milky Way is bent the same way around the Sun

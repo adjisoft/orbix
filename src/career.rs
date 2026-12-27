@@ -155,7 +155,7 @@ impl Game {
             _ if self.time - self.life.arrived < 45.0 => Place::Arrival,
             Mode::Normal if b.is_star() && h < b.radius * 6.0 => Place::NearStar,
             _ if star.nebula().is_some() => Place::NearNebula,
-            Mode::Cruise => Place::Cruise,
+            Mode::Cruise | Mode::Roam => Place::Cruise,
             _ if self.anchor.port.is_some() => Place::NearStation,
             _ if !b.is_star() && h < low_orbit(b) * 3.0 => Place::NearPlanet,
             _ => Place::DeepSpace,
@@ -249,7 +249,7 @@ impl Game {
         if matches!(self.mode, Mode::Surface(_) | Mode::Descent { .. } | Mode::Docked(_) | Mode::Trek(_)) {
             return;
         }
-        if self.mode == Mode::Cruise {
+        if matches!(self.mode, Mode::Cruise | Mode::Roam) {
             self.drop_out(None);
         }
         for _ in 0..n.min(5) {
@@ -274,7 +274,7 @@ impl Game {
             self.life.director.hush(40.0);
         }
         let free = !fight && self.life.story.is_none() && self.life.tale.is_none() && self.life.talk.is_none() && self.charge.is_none() && !self.autodock && self.warp == 0 && self.incident.is_none() && self.deck.as_ref().is_none_or(|d| d.fray.foes() == 0) && self.land.as_ref().is_none_or(|l| l.fray.foes() == 0);
-        if free && matches!(self.mode, Mode::Normal | Mode::Cruise | Mode::Surface(_)) {
+        if free && matches!(self.mode, Mode::Normal | Mode::Cruise | Mode::Roam | Mode::Surface(_)) {
             let scene = self.scene();
             if let Some(e) = self.life.director.tick(dt, &scene, &mut self.rng) {
                 self.tell(e);
