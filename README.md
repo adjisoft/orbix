@@ -4,7 +4,7 @@ A 2D space sim: fly, trade, fight and explore a Milky Way with real stars and co
 
 Written in Rust with [macroquad](https://github.com/not-fl3/macroquad). The APK is built without Gradle.
 
-**Status:** prototype 0.7.0. Feedback from phones is still thin: screenshots and a video of 0.3.0 to 0.6.0, and no "Phone test" report yet. Version 0.7.0 has not been tried on a phone.
+**Status:** prototype 0.7.1. Feedback from phones is still thin: screenshots and videos of 0.3.0 to 0.7.0, and no "Phone test" report yet. Version 0.7.1 (people no longer gather in knots at corners) has not been tried on a phone.
 
 **Free for noncommercial use.** The full source is public, and you may play, study, change and share it, but not sell it or use it commercially. See [Licence](#licence).
 

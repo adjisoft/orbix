@@ -478,3 +478,30 @@ fn time_a_town() {
         println!("{name}: start {start:?}, mean {:.2} ms, worst {:.2} ms", t.elapsed().as_secs_f32() / 3.6, worst * 1000.0);
     }
 }
+
+#[test]
+fn walkers_in_towns_get_on() {
+    for (world, name, pilot) in [("Earth", "London", 7u64), ("Earth", "Tokyo", 6), ("Earth", "Jakarta", 3)] {
+        let mut g = town(world, name, pilot);
+        let (mut steps, mut inside, mut knots, mut most) = (0, 0, 0, 0);
+        let mut still: std::collections::HashMap<u64, (u32, Vec2)> = Default::default();
+        for n in 0..(240.0 / DT) as usize {
+            g.update(&Input::default(), DT);
+            if n % 15 != 0 { continue }
+            let c = g.land.as_ref().unwrap().city.as_ref().unwrap();
+            for (i, w) in c.walkers.iter().enumerate().filter(|w| !w.1.cart) {
+                steps += 1;
+                let near = |far: f32| c.walkers.iter().enumerate().filter(|(j, o)| *j != i && !o.cart && o.f.pos.distance(w.f.pos) < far).count();
+                if near(0.4) > 0 { inside += 1 }
+                let k = near(1.3);
+                most = most.max(k);
+                if k >= 5 { knots += 1 }
+                let s = still.entry(w.f.seed).or_insert((0, w.f.pos));
+                if w.f.moving && w.f.pos.distance(s.1) < 0.8 { s.0 += 1 } else { *s = (0, w.f.pos) }
+                assert!(s.0 < 20, "{name}: somebody walks on the spot at {}", w.f.pos);
+            }
+        }
+        println!("{name}: {steps} steps, inside {inside}, knots {knots}, most {most}");
+        assert!(inside * 500 < steps && knots * 500 < steps, "{name}: people in each other");
+    }
+}

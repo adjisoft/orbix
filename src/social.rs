@@ -419,7 +419,7 @@ fn begin(d: &mut Deck, s: &mut Social, own: bool) {
     if s.chats.len() >= 3 || !d.rng.chance(0.30) {
         return;
     }
-    let free = |d: &Deck, s: &Social, i: usize| { let f = &d.folk[i]; f.idle() && f.pose != Pose::Lie && f.pos.distance(d.pos) < 17.0 && !s.busy(i) };
+    let free = |d: &Deck, s: &Social, i: usize| { let f = &d.folk[i]; f.idle() && f.pose != Pose::Lie && f.pos.distance(d.pos) < 17.0 && !s.busy(i) && (f.post || f.seat.is_some() || !d.doorway(f.pos)) };
     let list: Vec<usize> = (0..d.folk.len()).filter(|i| free(d, s, *i)).collect();
     if list.is_empty() {
         return;
@@ -483,7 +483,7 @@ fn open(s: &mut Social, cast: Vec<usize>, line: &str) {
 fn beside(d: &Deck, who: usize, go: usize) -> Option<Vec2> {
     let c = d.folk[who].seat.map_or(d.folk[who].pos, |s| d.seats[s].way);
     let first = (d.folk[go].pos - c).to_angle();
-    [1.25, 1.5, 1.0].iter().flat_map(|r| (0..8).map(move |k| c + Vec2::from_angle(first + [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1][k]) * *r)).find(|p| d.free(*p) && d.folk.iter().enumerate().all(|(i, f)| i == go || f.pos.distance(*p) > 0.75) && d.pos.distance(*p) > 0.9)
+    [1.25, 1.5, 1.0].iter().flat_map(|r| (0..8).map(move |k| c + Vec2::from_angle(first + [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1][k]) * *r)).find(|p| d.free(*p) && !d.doorway(*p) && d.folk.iter().enumerate().all(|(i, f)| i == go || f.pos.distance(*p) > 0.75) && d.pos.distance(*p) > 0.9)
 }
 
 fn talk_on(d: &mut Deck, s: &mut Social, dt: f32) {
@@ -565,7 +565,7 @@ fn stage(d: &mut Deck, s: &mut Social) -> bool {
     }
     cast.truncate(play.cast);
     // A free spot in view of the pilot, with room for everybody
-    let spot = (0..24).map(|_| d.pos + Vec2::from_angle(r.angle()) * r.range(3.6, 6.5)).find(|p| (0..6).all(|k| d.free(*p + Vec2::from_angle(k as f32 * 1.047) * 1.2)) && d.desks.iter().all(|k| k.spot.distance(*p) > 2.5) && d.walkable(d.pos, *p));
+    let spot = (0..24).map(|_| d.pos + Vec2::from_angle(r.angle()) * r.range(3.6, 6.5)).find(|p| (0..6).all(|k| d.free(*p + Vec2::from_angle(k as f32 * 1.047) * 1.2)) && d.desks.iter().all(|k| k.spot.distance(*p) > 2.5) && !d.doorway(*p) && d.walkable(d.pos, *p));
     let Some(spot) = spot else { return false };
     let zone = d.zone(spot).unwrap_or(0);
     let turn = r.angle();

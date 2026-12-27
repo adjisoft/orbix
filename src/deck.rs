@@ -197,8 +197,9 @@ pub struct Folk { pub faction: Faction, pub look: u8, pub pos: Vec2, pub face: f
     pub(crate) hold: f32, pub(crate) greeted: f32,
     /// Speed on foot or on a tram, metres per second.
     pub pace: f32,
-    /// Has left the path to go around the pilot.
-    pub(crate) aside: bool,
+    /// The nearest they have been to the next corner, for how long they have not come nearer, and seconds until they look
+    /// whether they can cut that corner.
+    pub(crate) best: f32, pub(crate) stall: f32, pub(crate) look_out: f32,
     /// How long the pilot has held them up, in seconds that fade, and how loudly they have complained about it.
     pub vexed: f32, pub(crate) fret: u8,
 }
@@ -208,7 +209,7 @@ pub const HAND: usize = 100;
 
 impl Folk {
     pub fn new(faction: Faction, look: u8, pos: Vec2, room: usize) -> Folk {
-        Folk { faction, look, pos, face: 0.0, steps: 0.0, moving: false, path: vec![], wait: 0.0, post: false, room, crew: None, name: String::new(), home: room, job: None, health: 1.0, armed: None, gun: 0.0, pose: Pose::Stand, seat: None, seed: 0, role: Role::Settler, hold: 0.0, greeted: 99.0, pace: 0.0, aside: false, vexed: 0.0, fret: 0 }
+        Folk { faction, look, pos, face: 0.0, steps: 0.0, moving: false, path: vec![], wait: 0.0, post: false, room, crew: None, name: String::new(), home: room, job: None, health: 1.0, armed: None, gun: 0.0, pose: Pose::Stand, seat: None, seed: 0, role: Role::Settler, hold: 0.0, greeted: 99.0, pace: 0.0, best: f32::MAX, stall: 0.0, look_out: 0.0, vexed: 0.0, fret: 0 }
     }
     /// Name, rank and home, made up from the seed whenever somebody asks.
     pub fn who(&self) -> Person {
@@ -216,6 +217,13 @@ impl Folk {
     }
     pub fn mind(&self) -> crate::mind::Mind {
         crate::mind::Mind::of(self.faction, self.seed)
+    }
+    /// Turns the body and moves the legs for a step.
+    fn stride(&mut self, go: Vec2, walk: f32, dt: f32) {
+        if go.length() > 1e-5 {
+            self.face += crate::ship::wrap(go.to_angle() - self.face) * (1.0 - (-dt * 9.0).exp());
+        }
+        self.steps += go.length().min(walk * 1.2 * dt);
     }
     pub fn idle(&self) -> bool {
         self.path.is_empty() && self.job.is_none() && self.hold <= 0.0
@@ -452,6 +460,10 @@ impl Deck {
             && !self.near(p, 2.0, |n| &n.props).any(|i| self.props[i as usize].block().holds(p, BODY * 0.8))
             && !self.ship.is_some_and(|s| s.holds(p, BODY))
     }
+    /// Where others want to pass, and nobody should stop.
+    pub(crate) fn doorway(&self, p: Vec2) -> bool {
+        self.zones.iter().any(|z| z.door.is_some_and(|q| q.distance(p) < 1.6))
+    }
     /// Whatever lies in the squares around a place.
     pub(crate) fn near<'a>(&'a self, p: Vec2, far: f32, what: impl Fn(&'a Near) -> &'a Vec<u32> + 'a) -> impl Iterator<Item = u32> + 'a {
         let ((x0, y0), (x1, y1)) = (cell(p - far), cell(p + far));
@@ -473,15 +485,20 @@ impl Deck {
         if list.is_empty() {
             return None;
         }
+        // In a small room, near the door or where somebody else is going will do as well
+        let mut tight = None;
         for _ in 0..24 {
             let s = &self.slabs[self.rng.pick(&list)].shape;
             let (low, high) = if s.size().max_element() > 60.0 { s.window(by, 30.0) } else { (Vec2::ZERO, Vec2::ONE) };
             let p = s.point(self.rng.range(low.x, high.x), self.rng.range(low.y.max(0.08), high.y.min(0.92)));
             if self.free(p) && self.folk.iter().all(|f| f.pos.distance(p) > 0.9) && self.desks.iter().all(|d| d.spot.distance(p) > 1.0) {
-                return Some(p);
+                if !self.doorway(p) && self.folk.iter().all(|f| f.path.last().is_none_or(|q| q.distance(p) > 0.9)) {
+                    return Some(p);
+                }
+                tight = tight.or(Some(p));
             }
         }
-        None
+        tight
     }
     pub(crate) fn spot(&mut self, zone: usize) -> Option<Vec2> {
         let hub = self.zones.get(zone)?.hub;
@@ -561,8 +578,9 @@ impl Deck {
                     let f = &self.folk[i];
                     if fixed(f) { continue }
                     let way = f.path.first().map_or(Vec2::ZERO, |p| (*p - f.pos).normalize_or_zero());
-                    let next = f.pos + give(gap * sign, way) * deep.min(most);
-                    if self.free(next) { self.folk[i].pos = next }
+                    let go = give(gap * sign, way) * deep.min(most);
+                    // Out of a corner along the wall, if not straight away from the other
+                    if let Some(next) = [0.0, 1.0, -1.0, 1.6, -1.6].iter().map(|t| f.pos + Vec2::from_angle(*t).rotate(go)).find(|p| self.free(*p)) { self.folk[i].pos = next }
                 }
             }
         }
@@ -609,56 +627,155 @@ impl Deck {
             return;
         }
         let ahead = (f.path[0] - f.pos).normalize_or_zero();
-        // They stop rather than walk into the player
-        let blocked = near < 1.1 && ahead.dot(self.pos - f.pos) > 0.0 && self.vel.length() < 8.0;
         f.pose = Pose::Stand;
+        // Somebody who stands in the way for long gets to hear about it
+        if near < 1.25 && ahead.dot(self.pos - f.pos) > 0.0 && self.vel.length() < 8.0 { f.vexed += dt * 1.35 }
         let walk = if f.job.is_some() { 3.1 } else if f.crew.is_some() { 1.25 + (i % 5) as f32 * 0.14 } else { 1.42 * f.mind().pace * if f.fret > 1 { 1.35 } else { 1.0 } };
-        if blocked {
-            f.vexed += dt * 1.35;
-            // They stop rather than walk into the pilot, and go around whoever does not move
-            let (pos, away) = (f.pos, (f.pos - self.pos).normalize_or(Vec2::X));
-            let side = if ahead.dot(away.perp()) >= 0.0 { away.perp() } else { -away.perp() };
-            let go = (side + away * 0.25).normalize_or_zero() * walk * dt;
-            let way = (self.vel.length() < 0.5 && self.free(pos + go)).then_some(go);
+        let (pos, pace) = (f.pos, f.pace);
+        // Those who go the same way ride along; only who stands there or comes towards them is in the way
+        let blocks = |o: &Folk| o.pace < 6.5 && o.pos.distance_squared(pos) < 3.0 && ahead.dot(o.pos - pos) > 0.0 && (!o.moving || ahead.dot(Vec2::from_angle(o.face)) < 0.3);
+        let alone = |d: &Deck| near > 2.5 && !d.folk.iter().enumerate().any(|(j, o)| j != i && blocks(o));
+        if pace > 6.5 || self.swift(pos) && alone(self) {
+            // On the tram nobody is in the way
             let f = &mut self.folk[i];
-            (f.moving, f.aside) = (way.is_some(), true);
-            if let Some(go) = way {
-                f.pos += go;
-                f.steps += go.length();
-                f.face += crate::ship::wrap(go.to_angle() - f.face) * (1.0 - (-dt * 9.0).exp());
-            }
+            let (mut pos, mut path, mut pace) = (f.pos, std::mem::take(&mut f.path), f.pace);
+            let go = glide(self, &mut pos, &mut path, &mut pace, walk, dt);
+            let f = &mut self.folk[i];
+            (f.pos, f.path, f.pace, f.moving, f.best, f.stall) = (pos, path, pace, true, f32::MAX, 0.0);
+            f.stride(go, walk, dt);
             return;
         }
-        f.moving = true;
-        if std::mem::take(&mut f.aside) {
-            // Past the pilot: a new way from here
-            if let Some(to) = f.path.last().copied() {
-                let way = self.route(self.folk[i].pos, to);
-                if !way.is_empty() { self.folk[i].path = way }
+        if self.corner(i, dt) {
+            self.folk[i].path.clear();
+            self.folk[i].moving = false;
+            return;
+        }
+        let way = self.steer(i, walk, dt);
+        let f = &mut self.folk[i];
+        let left = f.path[0].distance(f.pos);
+        (f.pace, f.moving) = (walk, way != Vec2::ZERO);
+        // The last step ends at the goal and not behind it
+        let go = way * (walk * dt).min(left);
+        f.pos += go;
+        f.stride(go, walk, dt);
+    }
+
+    /// Goes on to the next corner of the path as soon as the way there is free: many people pass the same corner, and they
+    /// need not all step on the same spot. `true` when they have arrived, or give up because there is no getting through.
+    fn corner(&mut self, i: usize, dt: f32) -> bool {
+        let f = &mut self.folk[i];
+        f.look_out -= dt;
+        let left = f.path[0].distance(f.pos);
+        if f.best == f32::MAX {
+            // A new corner says nothing yet about whether they get on
+            f.best = left;
+        } else if left < f.best - 0.08 {
+            // Half a metre makes up for a second lost
+            (f.stall, f.best) = ((f.stall - (f.best - left) * 2.0).max(0.0), left);
+        }
+        f.stall += dt * 0.5;
+        let look = f.look_out <= 0.0;
+        if look { f.look_out = 0.12 }
+        let (pos, last) = (f.pos, f.path.len() == 1);
+        if left < 0.04 {
+            f.path.remove(0);
+            f.best = f32::MAX;
+            return last;
+        }
+        // Each cuts corners a little differently
+        let near = 0.9 + (f.seed % 5) as f32 * 0.35;
+        if !last && look && left < near {
+            let next = f.path[1];
+            if self.walkable(pos, pos + (next - pos).clamp_length_max(12.0)) {
+                let f = &mut self.folk[i];
+                f.path.remove(0);
+                f.best = f32::MAX;
+                return false;
+            }
+        }
+        // Somebody stands where they wanted to sit or work: something else, then
+        if let Some(s) = self.folk[i].seat.filter(|_| last && look && left < 1.0).map(|s| self.seats[s].pos) {
+            if s.distance(self.pos) < 0.6 || self.folk.iter().enumerate().any(|(j, o)| j != i && o.pos.distance(s) < 0.6) {
+                (self.folk[i].seat, self.folk[i].wait) = (None, 0.4);
+                return true;
+            }
+        }
+        // Somebody else is already there
+        if last && look && left < 1.0 && self.folk[i].job.is_none() {
+            let goal = self.folk[i].path[0];
+            if goal.distance(self.pos) < APART || self.folk.iter().enumerate().any(|(j, o)| j != i && o.pos.distance(goal) < APART * 0.9) {
+                return true;
             }
         }
         let f = &mut self.folk[i];
-        let (mut pos, mut path, mut pace) = (f.pos, std::mem::take(&mut f.path), f.pace);
-        let start = pos;
-        let go = glide(self, &mut pos, &mut path, &mut pace, walk, dt);
-        if pace <= 6.5 && !self.free(pos) && self.free(start) && path.last().is_some() {
-            // Pushed off the path by somebody: a new way from here, not through the table
-            let to = path.last().copied().unwrap_or(pos);
-            (pos, path) = (start, self.route(start, to));
+        // Whoever is held up by the pilot tries for longer, long enough to say what they think
+        let patience = if f.pos.distance(self.pos) < 1.8 { 6.0 } else { 2.0 };
+        if f.stall > patience && f.job.is_none() {
+            (f.stall, f.best, f.seat, f.wait) = (0.0, f32::MAX, None, 0.5 + (f.seed % 4) as f32 * 0.5);
+            return true;
         }
-        let f = &mut self.folk[i];
-        (f.pos, f.path, f.pace) = (pos, path, pace);
-        if go.length() > 1e-5 {
-            f.face += crate::ship::wrap(go.to_angle() - f.face) * (1.0 - (-dt * 9.0).exp());
+        if f.stall > 0.7 && f.stall % 0.7 < dt * 0.5 {
+            // Pushed off the path: a new way from here
+            let to = f.path[f.path.len() - 1];
+            let way = self.route(pos, to);
+            if !way.is_empty() { (self.folk[i].path, self.folk[i].best) = (way, f32::MAX) }
         }
-        f.steps += go.length().min(walk * 1.2 * dt);
+        false
+    }
+
+    /// The direction of the next step, with a length up to 1. People see each other coming and go around in time, to the
+    /// right if they meet head-on; without room they wait.
+    fn steer(&self, i: usize, walk: f32, dt: f32) -> Vec2 {
+        const TURNS: [f32; 11] = [0.0, 0.3, -0.3, 0.65, -0.65, 1.05, -1.05, 1.5, -1.5, 2.2, -2.2];
+        /// Seconds they look ahead.
+        const AHEAD: f32 = 1.4;
+        let f = &self.folk[i];
+        let want = (f.path[0] - f.pos).normalize_or(Vec2::X);
+        let mut others = [(Vec2::ZERO, Vec2::ZERO); 10];
+        let mut n = 0;
+        let mut see = |pos: Vec2, vel: Vec2| {
+            let gap = pos - f.pos;
+            if n < others.len() && gap.length_squared() < 6.8 { others[n] = (gap, vel); n += 1 }
+        };
+        see(self.pos, self.vel);
+        for (j, o) in self.folk.iter().enumerate() {
+            if j != i && o.pace < 6.5 { see(o.pos, if o.moving { Vec2::from_angle(o.face) * o.pace } else { Vec2::ZERO }) }
+        }
+        // Exactly the step that they will take, and a little more in case the next frame takes longer
+        let clear = |go: Vec2| self.free(f.pos + go * walk * dt) && self.free(f.pos + go * (walk * dt * 1.3).max(0.04));
+        if !self.free(f.pos) {
+            // Up from a seat, or squeezed against something: out of there first
+            return want;
+        }
+        if n == 0 && clear(want) {
+            return want;
+        }
+        let (mut best, mut way) = (-0.25, Vec2::ZERO);
+        for t in TURNS {
+            let go = Vec2::from_angle(t).rotate(want);
+            // A little to the right, and rather on than back and forth
+            let mut good = t.cos() + if t > 0.0 { 0.05 } else { 0.0 } + 0.14 * go.dot(Vec2::from_angle(f.face));
+            for (gap, vel) in &others[..n] {
+                let v = go * walk - *vel;
+                let when = (gap.dot(v) / v.length_squared().max(0.01)).clamp(0.0, AHEAD);
+                let miss = (*gap - v * when).length();
+                // Away from somebody is always fine
+                if when > 0.0 && miss < APART { good -= (0.35 + (APART - miss) / APART) * 1.9 * (1.15 - when / AHEAD) }
+            }
+            if good <= best || !clear(go) { continue }
+            // Along a wall rather than against it
+            if !self.free(f.pos + go * 0.25) { good -= 0.45 }
+            if good > best { (best, way) = (good, go) }
+        }
+        way
     }
 
     /// Sends somebody to a room, or to a seat.
     pub(crate) fn send(&mut self, i: usize, to: Vec2, zone: usize) {
         let from = self.rise(i);
-        self.folk[i].path = self.route(from, to);
-        self.folk[i].room = zone;
+        let path = self.route(from, to);
+        let f = &mut self.folk[i];
+        (f.path, f.room, f.best, f.stall) = (path, zone, f32::MAX, 0.0);
     }
     pub(crate) fn sit(&mut self, i: usize, seat: usize) {
         let s = self.seats[seat];

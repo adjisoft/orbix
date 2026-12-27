@@ -42,6 +42,7 @@ New in 0.7:
 31. Stand in somebody's way on the pavement and in the road.
 32. Walk and drive through Tokyo, London and Jakarta. **What is the frame rate** there, compared with a station?
 33. Enter some buildings and use the lift. Look for a factory, a refinery and a farm.
+34. Stand still at the Plaza, the Farm and the Factory of Gagarin Station for two minutes. Does everybody get past each other? **What is the frame rate** now (34 to 40 FPS at the Plaza in 0.7.0)?
 
 Saved games from 0.2.0 still load, but the pilot starts again at Earth and the old ship is paid out in credits.
 
@@ -67,6 +68,7 @@ The Battle stage (40 ships) should reach at least 28 FPS on the slow frames, wit
 |---|---|---|---|---|---|---|---|
 | not named (0.3.0) | ? | ? | | | | | Screenshot 1600x720: 59 FPS in flight near Pluto. Complaints: planets block the view, crowded HUD. Changed in 0.4.0 |
 | not named (0.6.0) | ? | ? | | | | | Screenshots and a video, 1600x720. Complaints: a rover stops at nothing, people and things can be walked through, ruts through buildings, empty worlds. Changed in 0.7.0 |
+| not named (0.7.0) | ? | ? | | | | | Three videos, 1600x720, Gagarin Station: 34 to 40 FPS at the Plaza and the Factory, 52 to 60 FPS at the Farm. Complaint: people crowd together at one point, circle each other and never get on. Changed in 0.7.1 |
 | | 3 GB | | | | | | |
 | | 4 GB | | | | | | |
 | | 12 GB | | | | | | |

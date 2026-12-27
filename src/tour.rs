@@ -21,7 +21,7 @@ use macroquad::prelude::*;
 
 pub struct Tour { dir: String, step: usize, wait: u32, quit: bool, only: Option<String> }
 
-const STEPS: [&str; 155] = [
+const STEPS: [&str; 157] = [
     "title", "credits", "hangar", "lock", "shops", "concourse", "gallery", "covenant", "axiom", "port", "market", "services", "shipyard", "outfit", "hire", "board", "news", "undock", "wheel", "combat", "call", "talk", "cruise", "Earth", "Saturn", "belt", "star",
     "computer", "commander", "crew", "missions", "radio", "journal", "system", "real", "list", "map", "galaxy", "tunnel", "giant", "orbit", "descent", "walk", "rover", "lava", "ice", "garden", "tale", "story", "titan", "drone",
     "augmented", "synthetic", "pulsar", "magnetar", "pillars", "hole", "noodle", "super", "invented", "rosette", "fleet", "carrier", "aboard", "bridge", "cabin", "bench", "report",
@@ -29,7 +29,7 @@ const STEPS: [&str; 155] = [
     "spiral", "flake", "crescent", "twin", "farplan", "tram", "greens", "cafe", "chat", "scene", "titandock", "roundtown", "sidetown",
     "low", "nearing", "distant",
     "watch", "watchboot", "watchthread", "phone", "phoneboot", "inbox", "letter", "messages", "thread", "contact", "ringing", "calling", "tablet", "tabletgames", "tabletcall", "computerboot", "merge", "tether", "breaker", "circuit", "touchdown", "swarm", "watchgame", "roam", "roamsignal", "callbanner", "angry",
-    "city", "cityjam", "citytalk", "citydrive", "citydoor", "lagoon", "colony", "apron", "highway", "flats", "store", "factory", "works", "refinery", "farm", "arcade", "yard", "stationworks",
+    "city", "cityjam", "citytalk", "citydrive", "citydoor", "lagoon", "colony", "apron", "highway", "flats", "store", "factory", "works", "refinery", "farm", "arcade", "yard", "stationworks", "crowd", "crowdfarm",
 ];
 
 /// By name, so that a new catalogue does not break the tour.
@@ -204,7 +204,7 @@ fn friends(g: &mut Game) {
 
 /// Scenes on foot inside, where nobody holds the stick.
 fn g_walks(name: &str) -> bool {
-    matches!(name, "watch" | "watchboot" | "watchthread" | "phone" | "phoneboot" | "inbox" | "letter" | "messages" | "thread" | "contact" | "ringing" | "calling" | "tablet" | "tabletgames" | "tabletcall" | "watchgame" | "callbanner" | "angry" | "hangar" | "lock" | "shops" | "concourse" | "gallery" | "covenant" | "axiom" | "port" | "aboard" | "bridge" | "cabin" | "sloop" | "liner" | "tiny" | "near" | "damage" | "boarded" | "incident" | "answer" | "arrival" | "landhall" | "town" | "gate" | "firefight" | "spiral" | "flake" | "crescent" | "twin" | "tram" | "greens" | "cafe" | "chat" | "scene" | "titandock" | "roundtown" | "sidetown")
+    matches!(name, "watch" | "watchboot" | "watchthread" | "phone" | "phoneboot" | "inbox" | "letter" | "messages" | "thread" | "contact" | "ringing" | "calling" | "tablet" | "tabletgames" | "tabletcall" | "watchgame" | "callbanner" | "angry" | "hangar" | "lock" | "shops" | "concourse" | "gallery" | "covenant" | "axiom" | "port" | "aboard" | "bridge" | "cabin" | "sloop" | "liner" | "tiny" | "near" | "damage" | "boarded" | "incident" | "answer" | "arrival" | "landhall" | "town" | "gate" | "firefight" | "spiral" | "flake" | "crescent" | "twin" | "tram" | "greens" | "cafe" | "chat" | "scene" | "titandock" | "roundtown" | "sidetown" | "crowd" | "crowdfarm")
 }
 
 impl Tour {
@@ -506,6 +506,17 @@ impl Tour {
                 step_in(g, None);
                 if let Some(d) = &mut g.deck {
                     if let Some(p) = d.desks.iter().find(|k| k.what == crate::deck::Use::Outside).map(|k| k.spot) { d.pos = p }
+                }
+            }
+            // Minutes after the pilot stopped here, people still get past each other
+            "crowd" | "crowdfarm" => {
+                g.place(0, Some(gagarin(g)));
+                step_in(g, None);
+                let want = if name == "crowd" { "Plaza" } else { "Farm" };
+                let room = g.deck.as_ref().and_then(|d| d.zones.iter().map(|z| z.room).find(|r| d.title(*r) == want));
+                step_in(g, room);
+                if let Some(d) = &mut g.deck {
+                    (0..5400).for_each(|_| d.step(Vec2::ZERO, 1.0 / 30.0));
                 }
             }
             "stationworks" => {

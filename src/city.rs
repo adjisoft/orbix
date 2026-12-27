@@ -519,6 +519,7 @@ impl City {
 
             // Around whoever stands in the way
             let mut slide: f32 = 0.0;
+            let mut step: f32 = 0.0;
             let mut blocked = false;
             // Even stepping aside for the pilot tries the patience of some
             let dodge = { let d = g.pos - w.f.pos; d.length() < 1.7 + g.half && d.dot(ahead) > 0.0 && d.dot(ahead.perp()).abs() < g.half + 0.4 };
@@ -538,7 +539,12 @@ impl City {
             for (j, o) in self.walkers.iter().enumerate() {
                 if i == j { continue }
                 let same = Vec2::from_angle(o.f.face).dot(ahead) > 0.3;
-                if same || !o.f.moving { meet(o.f.pos, 0.3, !o.f.moving, o.f.pace); }
+                if same || !o.f.moving { meet(o.f.pos, 0.3, !o.f.moving, o.f.pace); } else {
+                    // Whoever comes the other way: both step aside, each to their own side
+                    let d = o.f.pos - w.f.pos;
+                    let (f, l) = (d.dot(ahead), d.dot(ahead.perp()));
+                    if f > 0.0 && f < 2.8 && l.abs() < 0.75 { step = if l > 0.0 { -1.0 } else { 1.0 } }
+                }
             }
             for c in &self.cars {
                 // Nobody walks into the side of a car
@@ -547,7 +553,7 @@ impl City {
                 if d.dot(u).abs() < CARS[c.look].1 + 0.2 && d.dot(u.perp()).abs() < CARS[c.look].2 + 0.2 { blocked = true }
             }
             // `side` counts from the middle of the street, `drift` to the right of the walker
-            let want = if slide == 0.0 { 0.0 } else { slide * 0.95 };
+            let want = if slide != 0.0 { slide * 0.95 } else { step * 0.6 };
             w.drift += (want - w.drift).clamp(-1.6 * dt, 1.6 * dt);
             if blocked { speed = 0.0 }
             if w.cart {} else if pilot && blocked { w.f.vexed += dt * 1.35 } else if dodge { w.f.vexed += dt * 0.9 }
@@ -572,6 +578,21 @@ impl City {
             }
             if w.f.vexed > 0.0 && !w.cart { self.fret(i, &mut w, g) }
             self.walkers[i] = w;
+        }
+        // Where ways meet, people still brush past each other rather than through each other
+        const APART: f32 = 0.66;
+        let most = 2.8 * dt;
+        for i in 0..self.walkers.len() {
+            for j in i + 1..self.walkers.len() {
+                let gap = self.walkers[i].f.pos - self.walkers[j].f.pos;
+                let far = gap.length();
+                if far >= APART || self.walkers[i].cart || self.walkers[j].cart { continue }
+                let out = gap.normalize_or(Vec2::from_angle(i as f32));
+                // More to the side than back, or both would only stand there
+                let way = Vec2::from_angle(self.walkers[i].f.face);
+                let out = (out - way * out.dot(way) * 0.6).normalize_or(way.perp()) * (APART - far).min(most);
+                for (k, sign) in [(i, 1.0), (j, -1.0)] { self.walkers[k].f.pos += out * sign }
+            }
         }
     }
     /// Around the corner, on the same pavement.

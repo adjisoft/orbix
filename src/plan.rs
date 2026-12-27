@@ -472,7 +472,9 @@ impl Build {
             }
         }
         for (pos, face, pose, way, at) in list {
-            if (0..=4).all(|i| self.d.open(pos.lerp(way, i as f32 / 4.0))) && self.d.free(way) && self.d.desks.iter().all(|k| k.spot.distance(way) > 0.8) {
+            // Two machines close together have one place to work at, not two people in one spot
+            let taken = self.d.seats.iter().any(|s| s.pos.distance(pos) < 0.72) || self.d.folk.iter().any(|f| f.post && f.pos.distance(pos) < 0.72);
+            if !taken && (0..=4).all(|i| self.d.open(pos.lerp(way, i as f32 / 4.0))) && self.d.free(way) && self.d.desks.iter().all(|k| k.spot.distance(way) > 0.8) {
                 if let Some(zone) = self.d.zone(pos) {
                     self.d.seats.push(Seat { pos, face, pose, way, zone, at });
                 }
